@@ -24,9 +24,22 @@ Everything below is from December 2026, on Windows 11.
 |---|---|---|---|---|
 | **Orca** | An earlier version of this team, with builders and verifiers | | The whole setup, many times, in the lab. Every command of the bridge in the automated tests | macOS and Linux, a paired computer |
 | **Claude Code** 2.1.358 | | A whole bug-fix ticket on a small test repo, with Haiku: a failing test, the fix, a verifier, a merge by hand, and a second message that closed it | Waiting for a turn to end, a failed session, nobody signed in, a repo that isn't trusted | A pull request through `gh` |
-| **OpenCode** 2.5.1 | | Starting a session in a worktree, and going on with it | The same cases as Claude Code | A whole ticket |
+| **OpenCode** 2.5.1 | | Starting a session in a worktree, and going on with it. [Its shared server](../../skills/ringroad/references/tools/opencode.md#when-a-bot-runs-on-opencode-too), with 2.7.0 too | The same cases as Claude Code | A whole ticket |
 | **Codex** 0.180.0 | | Starting one session, in a worktree | The same cases | A second message to a real session, a whole ticket |
 | **Grok Build** 1.0.122 | | The program started, and said that nobody was signed in | The same cases | A session with a model, cloud agents |
+
+## Installing it
+
+Tried on 2026-12-30, from the public address, each in an empty home folder. All 48 files arrived, the same as here.
+
+| Way | |
+|---|---|
+| `npx skills`: add, update and remove | Tried, for Claude Code |
+| Claude Code, as a plugin | Tried |
+| Grok Build, as a plugin, in the terminal | Tried |
+| A copy of the folder | Tried |
+| OpenBot, with `create_skill` | Used with an earlier version. Not from this address yet |
+| Codex, as a plugin | Read |
 
 ## How to read this
 

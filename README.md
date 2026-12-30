@@ -101,6 +101,8 @@ codex plugin marketplace add PedroMiyasaki/ringroad
 codex plugin add ringroad@ringroad
 ```
 
+These two lines come from Codex's docs. Nobody has run them for this repo yet.
+
 </details>
 
 <details>
