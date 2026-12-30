@@ -54,7 +54,7 @@ It happened to the agent that was publishing this repo, on 2026-12-30. It ran `o
 So there are two things to do:
 
 - **You add `--standalone`** to every `opencode` command but `run`. The bridge does too.
-- **Propose the setting to the person** before the first bot starts: `opencode service set disabled true`. It is OpenCode's [own way](https://opencode.ai/docs/cli#background-service) to give each command a private server, and it covers what the person types. It is their setting, so they decide.
+- **Propose the setting to the person** before the first bot starts: `opencode service set disabled true`. It is OpenCode's [own way](https://opencode.ai/docs/cli#background-service) to give each command a private server, and it covers what the person types. It is their setting, so they decide. **Not tried yet:** Orca's bots with the setting on.
 
 ## After the merge
 
