@@ -40,7 +40,7 @@ In the pull request, and in the log. `opencode --standalone --session <id>`, whi
 
 This part is for every team with a bot that runs on OpenCode: a chief that OpenBot runs on it, or a repo bot in Orca.
 
-OpenCode's commands talk to a shared server in the background, and start it when there is none. A new one takes up every conversation that it finds in the middle of a turn. It can't tell one that was cut off from one that another OpenCode is still working on. So two copies of the same bot go on at once, in the same folder, and neither knows about the other.
+OpenBot and Orca give each of their bots a server of its own. OpenCode's commands don't. Typed by a person, a script or a bot, they talk to a shared server in the background, and start it when there is none. A new one takes up every conversation that it finds in the middle of a turn. It can't tell one that was cut off from one that another OpenCode is still working on. So two copies of the same bot go on at once, in the same folder, and neither knows about the other.
 
 It happened to the agent that was publishing this repo, on 2026-12-30. It ran `opencode session list`, and for almost five minutes there were two of it. In a clean folder it happened in four tries out of four, with 2.5.1 and with 2.7.0:
 
@@ -54,7 +54,9 @@ It happened to the agent that was publishing this repo, on 2026-12-30. It ran `o
 So there are two things to do:
 
 - **You add `--standalone`** to every `opencode` command but `run`. The bridge does too.
-- **Propose the setting to the person** before the first bot starts: `opencode service set disabled true`. It is OpenCode's [own way](https://opencode.ai/docs/cli#background-service) to give each command a private server, and it covers what the person types. It is their setting, so they decide. **Not tried yet:** Orca's bots with the setting on.
+- **Propose the setting to the person** before the first bot starts: `opencode service set disabled true`. It is OpenCode's [own way](https://opencode.ai/docs/cli#background-service) to give each command a private server, and it covers what the person types. It is their setting, so they decide. While it is on, OpenCode can't be paired with another device. `opencode service unset disabled` takes it back.
+
+The bots don't notice the setting. **Tested** on 2026-12-30, with the real programs and a stand-in for the model: two bots in Orca 1.4.326, and a conversation opened the way OpenBot does it, with OpenCode 2.7.0. They started, went on, and still knew everything after they were closed and opened.
 
 ## After the merge
 

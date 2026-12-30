@@ -87,7 +87,7 @@ The bridge puts the ticket in the bot's chat, and the bot starts a builder and t
 
 - **The worker's agent is `opencode`** even when the bot itself is `opencode2`. It is the same program, and Orca takes a worker's model only under the first name.
 - **Always name a model.** Without one, OpenCode starts on whatever was used last. Orca's own guide tells bots to name a model only when they were told to, which is why the text calls this one the setup's standard. When the person prefers another, it goes in that line. `orca agent models --agent opencode --json` lists them.
-- **OpenCode needs one setting** before the first of these bots starts, or a second copy of some other bot can go to work: [When a bot runs on OpenCode too](opencode.md#when-a-bot-runs-on-opencode-too).
+- **OpenCode needs one setting** before the first of these bots starts. Without it, an `opencode` command that somebody types can start a second copy of a bot: [When a bot runs on OpenCode too](opencode.md#when-a-bot-runs-on-opencode-too).
 - **The spec is all a worker sees:** pstack's opening lines, the goal, the whole ticket, what counts as proof, what may change.
 - **A worktree's id ends with its path,** so it goes in quotes, whole.
 

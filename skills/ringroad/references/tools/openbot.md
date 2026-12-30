@@ -57,7 +57,7 @@ The list of clicks in step 8 is a card of the same kind, with one field for each
 | `folders` | Only when the bot has to change files in a folder of the person's outside OpenBot. The person approves a card |
 | `initialMessage` | Its first task, below. It shows up in the new bot's chat, so write it like a person |
 
-If the provider is OpenCode, propose [one setting](opencode.md#when-a-bot-runs-on-opencode-too) to the person first. Without it, a second copy of a bot can go to work.
+If the provider is OpenCode, propose [one setting](opencode.md#when-a-bot-runs-on-opencode-too) to the person first. Without it, an `opencode` command that somebody types can start a second copy of a bot.
 
 The first message to the chief, in the person's language:
 
