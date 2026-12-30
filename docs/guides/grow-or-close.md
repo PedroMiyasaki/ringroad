@@ -1,0 +1,64 @@
+# Grow or close a team
+
+A company changes, and its team changes with it. Say each of these to the chief if it has the skill, or to the agent that built the team. The steps that the agent follows are in [after-setup.md](../../skills/ringroad/references/after-setup.md).
+
+## Add a repo
+
+> Add the repo in `C:/code/acme-mobile` to Acme.
+
+The agent reads the repo and looks for a contract with the ones you have. It tells you in two lines what will exist and how many clicks it takes, and goes on. The new bot says hello over the bridge before anyone relies on it.
+
+## Add an area
+
+> We started selling to cafés. I want a lead for that.
+
+Describe it the way you did in the recording: what happens, how often, who decides, what you forget. The area gets a folder, a lead and a line in the company's sheet. If another lead was doing part of that work, it hands over its open points.
+
+Something you do once isn't an area. Give it to the chief, or to the lead it belongs to.
+
+## Ask for a routine
+
+> Every Monday, draft the newsletter that goes out that week.
+
+A bot speaks only when somebody writes to it, or when a routine of its own runs. A team starts with the sweep, and with one or two more if your recording asked for them. Add another when there is a date that costs you something when it is missed, or a page that somebody should watch. Each run that reaches a model spends your plan.
+
+## Hand over a deploy
+
+> From now on, chief-acme deploys the web shop after I merge. Ask me first each time.
+
+Until you say it in words, what you deploy by hand stays yours. Start with the repo that is easiest to roll back. "Ask me first" can become "go ahead" later, when you trust it.
+
+## Change a tool
+
+> Move the code side of Acme from Orca to Claude Code.
+
+The sheets, the tickets and the log stay where they are. The bots' instructions move, one name changes in `team.json`, and the bridge is proven again. Work that is under way ends in the old tool.
+
+## Check the team
+
+> Check Acme's team.
+
+You get one small table: what works, what stopped being true, what waits for you. Once a month is enough. You can also look yourself. Neither of these changes anything that you wrote:
+
+```sh
+node "<company folder>/bridge" check
+node "<company folder>/bridge" sweep --all
+```
+
+If the chief's chat fills with news, say so. Some instruction still asks for it, and that instruction is what has to change.
+
+## Bring the script up to date
+
+The company folder has its own copy of the bridge, so an update of the skill doesn't change a team by surprise. To update a team:
+
+```sh
+npx skills@latest update ringroad -g
+```
+
+Then tell the agent: *bring Acme's bridge up to date*. Your sheets, your log and `team.json` stay as they are. If the playbook changed, the agent shows you the difference first.
+
+## Close the team
+
+> Close Acme's team.
+
+The agent shows what goes, what stays and what stops with it, and waits for your yes. What is worth keeping moves from the bots' memory to the folder of each area. Then the routines and the bots go, and you delete what only you can delete. The folder, the repos and pstack stay.

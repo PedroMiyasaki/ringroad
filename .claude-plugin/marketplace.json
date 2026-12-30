@@ -1,0 +1,12 @@
+{
+  "name": "ringroad",
+  "description": "A team of AI bots for one company: one chief, one lead for each business area, one bot for each repo.",
+  "owner": { "name": "Pedro Miyasaki" },
+  "plugins": [
+    {
+      "name": "ringroad",
+      "source": "./",
+      "description": "Tell your agent about a company, and it builds the team of bots that runs the work around the code."
+    }
+  ]
+}

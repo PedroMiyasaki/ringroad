@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="ringroad">
+<title>ringroad</title>
+<style>
+@keyframes drive{to{stroke-dashoffset:-1000}}
+@keyframes turn{to{transform:rotate(360deg)}}
+.car{animation:drive linear infinite}
+.turn{animation:turn 9s linear infinite}
+@media (prefers-reduced-motion:reduce){.car,.turn{animation:none}}
+</style>
+<rect width="512" height="512" rx="112" fill="#0d1117"/>
+<path d="M256 104C352 104 372 92 410 46" fill="none" stroke="#f0f6fc" stroke-width="40" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="256" cy="268" r="164" fill="none" stroke="#f0f6fc" stroke-width="56"/>
+<circle cx="256" cy="268" r="164" fill="none" stroke="#0d1117" stroke-width="6" stroke-dasharray="30 27.24"/>
+<path d="M318 268A62 62 0 1 1 256 206" fill="none" stroke="#ffc53d" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M-30 -18.6L0 0L-30 18.6Z" fill="#ffc53d" stroke="#ffc53d" stroke-width="2" stroke-linejoin="round" transform="translate(288 206) rotate(0)"/>
+</svg>

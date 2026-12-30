@@ -1,0 +1,33 @@
+name: I tried it
+description: It worked, or it didn't. Both move a label in the table of tools.
+title: "Tried: "
+labels: ["tried-it"]
+body:
+  - type: input
+    id: tools
+    attributes:
+      label: Which tools, and which versions
+      placeholder: Claude Duet, and Claude Code 2.1.358
+    validations:
+      required: true
+  - type: dropdown
+    id: system
+    attributes:
+      label: On which system
+      options: [Windows, macOS, Linux, In a cloud, More than one]
+    validations:
+      required: true
+  - type: textarea
+    id: did
+    attributes:
+      label: What you did
+      description: A whole setup, one step, one command. Leave out names, paths and keys of your company.
+    validations:
+      required: true
+  - type: textarea
+    id: saw
+    attributes:
+      label: What you saw
+      description: What worked, what didn't, and what surprised you. The output of `bridge check` says a lot. Remove your paths first.
+    validations:
+      required: true

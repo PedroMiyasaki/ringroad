@@ -1,0 +1,15 @@
+{
+  "company": "acme",
+  "person": "Ana",
+  "tools": { "bots": "openbot", "code": "orca" },
+  "chief": { "bot": "chief-acme", "id": "agent-b9c19e7c-e769-4138-8a8f-6033a1420722", "folder": "engineering" },
+  "areas": [
+    { "bot": "marketing-acme", "id": "agent-2d4f11bf-efee-4fb6-b993-593c75b9bb6a", "folder": "marketing" },
+    { "bot": "purchasing-acme", "id": "agent-6df886e4-83f3-4a4c-9b02-422eedd0de1f", "folder": "purchasing" }
+  ],
+  "repos": [
+    { "bot": "acme-api", "path": "C:/Users/ana/code/acme-api" },
+    { "bot": "acme-web", "path": "C:/Users/ana/code/acme-web" }
+  ],
+  "wake": "app"
+}

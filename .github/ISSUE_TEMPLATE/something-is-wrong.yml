@@ -1,0 +1,21 @@
+name: Something is wrong
+description: The script failed, a step doesn't hold, or a bot did what it shouldn't.
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what you expected
+      description: Leave out names, paths and keys of your company.
+    validations:
+      required: true
+  - type: textarea
+    id: again
+    attributes:
+      label: How to see it again
+      placeholder: The command, or what you told the agent
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: What `node "<company folder>/bridge" --version` prints, your tools, and your system.

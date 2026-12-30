@@ -1,0 +1,9 @@
+{
+  "name": "ringroad-bridge",
+  "version": "0.1.0",
+  "description": "Lets the bridge of a company folder be called as: node \"<company folder>/bridge\" <command>",
+  "private": true,
+  "type": "module",
+  "main": "bridge.mjs",
+  "engines": { "node": ">=18.3" }
+}

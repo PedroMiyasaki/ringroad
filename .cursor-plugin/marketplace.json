@@ -1,0 +1,11 @@
+{
+  "name": "ringroad",
+  "owner": { "name": "Pedro Miyasaki" },
+  "plugins": [
+    {
+      "name": "ringroad",
+      "source": "./",
+      "description": "Tell your agent about a company, and it builds the team of bots that runs the work around the code."
+    }
+  ]
+}
