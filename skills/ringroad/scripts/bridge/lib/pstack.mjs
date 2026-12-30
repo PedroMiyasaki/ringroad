@@ -7,9 +7,20 @@ import { join } from "node:path";
 import { BRIDGE, CALL, Stop, forward, isFile, onPath, oneLine, personsEnv, run, shorten } from "./base.mjs";
 
 const SOURCE = "https://github.com/cursor/plugins.git";
+const SKILLS = "pstack/skills"; // where they are in that repo
 const NOTES = join(BRIDGE, "pstack.md"); // what its Cursor names are called in other tools
 
 const ownCopy = () => join(homedir(), ".local", "share", "pstack");
+
+/** Whether install-pstack made this copy. Any other one belongs to a tool or to the person, who update it themselves. */
+const isDownload = (skills) => skills === forward(join(ownCopy(), SKILLS)) && existsSync(join(ownCopy(), ".git"));
+
+/** The person's own git, with their own settings. */
+function git(...args) {
+  const program = onPath("git");
+  if (!program) throw new Stop("git was not found.", "The person installs git.");
+  return run(program, args, { env: personsEnv(), timeout: 300_000 });
+}
 
 /** Where it can be, in the order they win: a folder named by hand, the copy made here, then each tool's own places. */
 const places = () =>
@@ -54,8 +65,7 @@ export function playbookNames() {
 export const PSTACK_WAY_OUT = `With the person's yes: ${CALL} install-pstack`;
 
 /** What to read, for whoever leads and for the opening of a worker's spec. */
-export function pstackLines(what) {
-  const skills = findPstack();
+export function pstackLines(what, skills = findPstack()) {
   if (!skills) throw new Stop("pstack is not on this computer.", PSTACK_WAY_OUT);
   const skill = (name) => `${skills}/${name}/SKILL.md`;
   const playbook = (name) => `${skills}/poteto-mode/playbooks/${name}.md`;
@@ -104,17 +114,14 @@ A verifier's, with what this prints:           ${CALL} pstack verify`;
 /** Downloads pstack into one folder and changes no tool's settings. It can run again at any time. */
 export function installPstack() {
   const there = findPstack();
-  if (there) return `pstack is already on this computer, in ${there}. Nothing was changed.`;
+  if (there) return `pstack is already on this computer, in ${there}. Nothing was changed. For a newer version: update-pstack.`;
 
   const folder = ownCopy();
   if (existsSync(folder) && readdirSync(folder).length) {
     throw new Stop(`${forward(folder)} is there already, and it isn't pstack.`, "The person says what to do with that folder.");
   }
-  const git = onPath("git");
-  if (!git) throw new Stop("git was not found.", "The person installs git.");
-  const options = { env: personsEnv(), timeout: 300_000 };
-  let step = run(git, ["clone", "--filter=blob:none", "--sparse", SOURCE, folder], options);
-  if (!step.code) step = run(git, ["-C", folder, "sparse-checkout", "set", "pstack"], options);
+  let step = git("clone", "--filter=blob:none", "--sparse", SOURCE, folder);
+  if (!step.code) step = git("-C", folder, "sparse-checkout", "set", "pstack");
   if (step.code) {
     rmSync(folder, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 }); // half of it would stand in the way of the next try
     throw new Stop(`git could not fetch pstack: ${shorten(oneLine(step.err || "no answer"), 300)}`, "Look at the connection, then run this again.");
@@ -123,4 +130,46 @@ export function installPstack() {
   const skills = findPstack();
   if (!skills) throw new Stop(`${forward(folder)} was downloaded, and pstack isn't in it.`, `Look at ${SOURCE}: the folder may have moved.`);
   return `pstack is in ${skills}, from github.com/cursor/plugins. No tool's settings were changed.`;
+}
+
+/** The day whose pstack this copy has. Only for one that was downloaded here. */
+export const pstackDay = (skills) => (isDownload(skills) && onPath("git") ? git("-C", ownCopy(), "log", "-1", "--format=%cs").out.trim() : "");
+
+const SHOWN = 10; // changes: a copy of last year has hundreds
+
+/**
+ * Brings the downloaded copy up to date, and says what changed, because the bots do what it says. The new version is
+ * looked at before anything changes: it is somebody else's, and the bots are sent to some of its files by name.
+ */
+export function updatePstack() {
+  const skills = findPstack();
+  if (!skills) throw new Stop("pstack is not on this computer.", PSTACK_WAY_OUT);
+  if (!isDownload(skills)) throw new Stop(`The pstack in use is ${skills}, and it wasn't downloaded by install-pstack.`, "Whatever put it there updates it. For a plugin, that is the tool it belongs to.");
+
+  const ask = (...args) => {
+    const { code, out, err } = git("-C", ownCopy(), ...args);
+    if (!code) return out.split("\n").filter(Boolean);
+    throw new Stop(
+      `git couldn't bring pstack up to date: ${shorten(oneLine(err || "no answer"), 300)}`,
+      "The bots go on with the copy that is there. If somebody changed files in it, the person says what happens to them. Otherwise look at the connection, then run this again.",
+    );
+  };
+  ask("fetch", "--quiet", "origin", "HEAD");
+
+  const has = ask("ls-tree", "-r", "--name-only", "FETCH_HEAD", `${SKILLS}/`);
+  const named = `${pstackLines("", SKILLS)}\n${pstackLines("verify", SKILLS)}`.match(/pstack\/skills\/[\w/-]+\.md/g);
+  const gone = [...new Set(named)].filter((file) => !has.includes(file));
+  if (gone.length) {
+    throw new Stop(
+      `The newest pstack has no ${shorten(gone.join(", "), 300)}, and this version of ringroad sends the bots there. So pstack stayed as it was.`,
+      "Bring ringroad up to date first. If it already is, that is a bug in it: https://github.com/PedroMiyasaki/ringroad/issues",
+    );
+  }
+
+  // One line for each pull request. Without --first-parent, a copy that has no history would call old commits new.
+  const news = ask("log", "--first-parent", "--format=%cs %s", "HEAD..FETCH_HEAD", "--", "pstack");
+  ask("merge", "--quiet", "--ff-only", "FETCH_HEAD");
+  if (!news.length) return "This was the newest pstack already.";
+  const older = news.length > SHOWN ? [`  and ${news.length - SHOWN} before these`] : [];
+  return [`pstack is up to date, in ${skills}. What changed in it, the newest first:`, ...news.slice(0, SHOWN).map((line) => `  ${line}`), ...older, "A bot that has it open works with the new version from its next session on."].join("\n");
 }

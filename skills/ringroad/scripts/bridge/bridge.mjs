@@ -5,7 +5,7 @@
 //   node "<company folder>/bridge" <command>
 //
 // Who is who stands in team.json, in the company folder. Without it, as in the skill's own copy, only what prepares a
-// computer works: check, open, pstack, install-pstack and init.
+// computer works: check, open, pstack, install-pstack, update-pstack and init.
 
 import { createHash } from "node:crypto";
 import { cpSync, existsSync, mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -15,7 +15,7 @@ import { BRIDGE, CALL, Stop, forward, isFile, oneLine, readText, shorten } from 
 import { check } from "./lib/check.mjs";
 import { EVENTS, FOLDER, LOG_LINE, findWork, keep, lineWith, loadCompany, needCompany, notShared, pull, push, reach, readLog, repoBot, someone, stateOf } from "./lib/company.mjs";
 import { LONG, QUESTIONS, UP, introduction, newsMessage, questionLine, questionMessage, workMessage } from "./lib/messages.mjs";
-import { installPstack, playbookNames, pstackLines } from "./lib/pstack.mjs";
+import { installPstack, playbookNames, pstackLines, updatePstack } from "./lib/pstack.mjs";
 import { answerTo, deliver, readSession, sessionsOf } from "./lib/sessions.mjs";
 import { sweep } from "./lib/sweep.mjs";
 import { parsePair, toolsOf } from "./lib/tools.mjs";
@@ -41,6 +41,7 @@ To work, and to look after all this
   sync                                                    share what you edited by hand with the other computers
   init <company folder>                                   put this script there, or bring an older copy up to date
   install-pstack                                          with the person's yes: download it, changing no tool's settings
+  update-pstack                                           with the person's yes: bring that copy up to date, and see what changed
 
 Options
   --work <name>       a ticket's number, or a short name for work that has no ticket
@@ -279,6 +280,7 @@ const COMMANDS = {
   check: (words, flags, company, tools) => check(tools, company, flags),
   pstack: ([what]) => console.log(pstackLines(what)),
   "install-pstack": () => console.log(installPstack()),
+  "update-pstack": () => console.log(updatePstack()),
 };
 
 async function main() {

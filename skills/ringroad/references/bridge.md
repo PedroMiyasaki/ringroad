@@ -36,6 +36,7 @@ The way back is quiet on purpose. A message to the chief lands in the chat where
 | `sync` | Shares what you edited by hand, when two computers share this folder |
 | `init <company folder>` | From the skill's own copy: puts the script there, or brings an older copy up to date |
 | `install-pstack` | With the person's yes. Downloads one folder and changes no tool's settings |
+| `update-pstack` | With the person's yes. Brings that folder up to date and says what changed in it. It leaves a copy alone that belongs to a tool's plugin |
 
 - **`--work`** takes a ticket's number, or a short name for work that has no ticket.
 - **`--file <path>`** takes the text from a file. Use it for text with quotes or an apostrophe, and for anything longer than a line.

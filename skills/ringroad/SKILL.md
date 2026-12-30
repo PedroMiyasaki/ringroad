@@ -74,7 +74,7 @@ Every text you write has to carry this idea. `references/playbook.md` has all of
 |---|---|
 | A new team | Steps 1 to 10 |
 | To finish a setup that stopped halfway | Read its `company.md`. The boxes under Setup say where it stands. Run the steps for what is missing, and only that |
-| To add an area, a repo or a routine, to check a team, to change a tool, or to close it all | `references/after-setup.md` |
+| To add an area, a repo or a routine, to check a team or bring it up to date, to change a tool, or to close it all | `references/after-setup.md` |
 | Only a plan, or a dry run | Steps 1 to 4, and stop there |
 | To know what to tell you, or what to record | The list at the end of `references/reading-context.md`, in their language |
 

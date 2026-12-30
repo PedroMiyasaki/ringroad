@@ -38,7 +38,7 @@ The sheets, the tickets and the log stay where they are. The bots' instructions 
 
 > Check Acme's team.
 
-You get one small table: what works, what stopped being true, what waits for you. Once a month is enough. You can also look yourself. Neither of these changes anything that you wrote:
+You get one small table: what works, what stopped being true, what waits for you. Once a month is enough. If your pstack is older than that, the agent offers you a newer one. You can also look yourself. Neither of these changes anything that you wrote:
 
 ```sh
 node "<company folder>/bridge" check
@@ -56,6 +56,18 @@ npx skills@latest update ringroad -g
 ```
 
 Then tell the agent: *bring Acme's bridge up to date*. Your sheets, your log and `team.json` stay as they are. If the playbook changed, the agent shows you the difference first.
+
+## Bring pstack up to date
+
+> Bring pstack up to date.
+
+The pstack that the setup downloaded stays as it was that day. Your engineering bots do what it says, so a newer one comes in only when you ask, and the agent tells you what changed. If the new one lacks a file that your bots are sent to, nothing changes, and you hear why. A copy that you have as a plugin is updated in the tool it belongs to.
+
+You can also do it yourself:
+
+```sh
+node "<company folder>/bridge" update-pstack
+```
 
 ## Close the team
 

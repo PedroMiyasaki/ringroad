@@ -41,31 +41,114 @@ test("a computer can be checked before there is a company", (t) => {
   assert.match(computer.bridge(OWN, "check", "--tools", "orca+openbot").err, /is a (coding tool|tool for bots)/);
 });
 
-test("pstack is one download into one folder", (t) => {
-  const computer = new Computer(t, { pstack: false });
-  // GitHub, as this made-up computer sees it.
+/** GitHub, as this made-up computer sees it: the repo that pstack is in, with a plugin beside it that nobody needs. */
+function github(computer) {
   const source = join(computer.home, "plugins");
-  for (const name of ["poteto-mode", "how", "why"]) put(join(source, "pstack/skills", name, "SKILL.md"), `# ${name}`);
-  put(join(source, "pstack/skills/poteto-mode/playbooks/feature.md"), "# feature");
+  computer.addPstack(join("plugins", "pstack", "skills"));
   put(join(source, "another-plugin/README.md"), "# not ours");
   computer.git(source, "init", "--quiet", "--initial-branch=main");
-  computer.git(source, "add", ".");
-  computer.git(source, "commit", "--quiet", "--message=First");
+  computer.git(source, "config", "uploadpack.allowFilter", "true"); // as GitHub does, so that a file comes only when it is needed
   put(join(computer.home, "gitconfig"), `[url "file:///${forward(source).replace(/^\//, "")}"]\n\tinsteadOf = https://github.com/cursor/plugins.git\n`);
+  const commit = (message) => {
+    computer.git(source, "add", ".");
+    computer.git(source, "commit", "--quiet", `--message=${message}`);
+  };
+  commit("First");
+  return { commit, change: (path, text) => put(join(source, path), text), remove: (path) => rmSync(join(source, path), { recursive: true }), git: (...args) => computer.git(source, ...args) };
+}
 
+const DOWNLOAD = ".local/share/pstack";
+
+test("pstack is one download into one folder", (t) => {
+  const computer = new Computer(t, { pstack: false });
+  github(computer);
   const { code, all } = computer.bridge(OWN, "install-pstack");
   assert.equal(code, 0, all);
-  const own = join(computer.home, ".local/share/pstack");
-  assert.ok(existsSync(join(own, "pstack/skills/poteto-mode/SKILL.md")));
-  assert.ok(!existsSync(join(own, "another-plugin")), "only the folder that is needed");
-  assert.match(computer.bridge(OWN, "install-pstack").out, /already on this computer.+Nothing was changed/);
+  assert.ok(existsSync(join(computer.home, DOWNLOAD, "pstack/skills/poteto-mode/SKILL.md")));
+  assert.ok(!existsSync(join(computer.home, DOWNLOAD, "another-plugin")), "only the folder that is needed");
+  assert.match(computer.bridge(OWN, "install-pstack").out, /already on this computer.+Nothing was changed.+update-pstack/);
   assert.match(computer.bridge(OWN, "pstack", "feature").out, /playbooks\/feature\.md/);
+});
+
+test("pstack comes up to date when the person asks, and says what changed in it", (t) => {
+  const computer = new Computer(t, { pstack: false });
+  const { commit, change } = github(computer);
+  computer.bridge(OWN, "install-pstack");
+  assert.match(computer.bridge(OWN, "update-pstack").out, /^This was the newest pstack already\.$/m);
+
+  change("pstack/skills/how/SKILL.md", "# how, said better");
+  change("pstack/skills/brand-new/SKILL.md", "# brand-new");
+  commit("pstack: say how better");
+  change("another-plugin/README.md", "# still not ours");
+  commit("another-plugin: something else");
+  const { code, all } = computer.bridge(OWN, "update-pstack");
+  assert.equal(code, 0, all);
+  assert.match(all, /What changed in it, the newest first:\n {2}\d{4}-\d\d-\d\d pstack: say how better\nA bot/);
+  assert.equal(computer.read(`${DOWNLOAD}/pstack/skills/how/SKILL.md`), "# how, said better");
+  assert.ok(existsSync(join(computer.home, DOWNLOAD, "pstack/skills/brand-new/SKILL.md")));
+  assert.ok(!existsSync(join(computer.home, DOWNLOAD, "another-plugin")), "still only the folder that is needed");
+  assert.match(computer.bridge(OWN, "check", "--tools", "openbot+orca").out, /ok +pstack +.+\/pstack\/skills, as of \d{4}-\d\d-\d\d\n/);
+
+  for (let n = 1; n <= 12; n++) {
+    change("pstack/skills/how/SKILL.md", `# how, take ${n}`);
+    commit(`pstack: take ${n}`);
+  }
+  const long = computer.bridge(OWN, "update-pstack").out;
+  assert.match(long, /first:\n {2}\S+ pstack: take 12\n[\s\S]+pstack: take 3\n {2}and 2 before these\n/);
+});
+
+test("in a copy of pstack without its history, only what is new counts as new", (t) => {
+  const computer = new Computer(t, { pstack: false });
+  const { commit, change, git } = github(computer);
+  git("switch", "--quiet", "--create", "how");
+  change("pstack/skills/how/SKILL.md", "# how, said better");
+  commit("a first try");
+  git("switch", "--quiet", "main");
+  change("pstack/skills/why/SKILL.md", "# why, said better");
+  commit("pstack: say why better");
+  computer.git(computer.home, "clone", "--quiet", "--depth=1", "https://github.com/cursor/plugins.git", join(computer.home, DOWNLOAD));
+  git("merge", "--quiet", "--message=pstack: say how better", "how");
+  assert.match(computer.bridge(OWN, "update-pstack").out, /the newest first:\n {2}\S+ pstack: say how better\nA bot/);
+  assert.equal(computer.read(`${DOWNLOAD}/pstack/skills/how/SKILL.md`), "# how, said better");
+});
+
+test("an update of pstack never takes away a file that the bots are sent to", (t) => {
+  const computer = new Computer(t, { pstack: false });
+  const { commit, remove } = github(computer);
+  computer.bridge(OWN, "install-pstack");
+  remove("pstack/skills/interrogate");
+  commit("pstack: interrogate has another name now");
+  const { code, err } = computer.bridge(OWN, "update-pstack");
+  assert.equal(code, 1);
+  assert.match(err, /The newest pstack has no pstack\/skills\/interrogate\/SKILL\.md, and this version of ringroad sends the bots there/);
+  assert.ok(existsSync(join(computer.home, DOWNLOAD, "pstack/skills/interrogate/SKILL.md")));
+});
+
+test("an update of pstack that can't be done leaves the copy as it was, with what the person changed in it", (t) => {
+  const computer = new Computer(t, { pstack: false });
+  const { commit, change } = github(computer);
+  computer.bridge(OWN, "install-pstack");
+  put(join(computer.home, DOWNLOAD, "pstack/skills/how/SKILL.md"), "# how, our way");
+  change("pstack/skills/how/SKILL.md", "# how, said better");
+  change("pstack/skills/why/SKILL.md", "# why, said better");
+  commit("pstack: say both better");
+  const theirs = computer.bridge(OWN, "update-pstack");
+  assert.equal(theirs.code, 1);
+  assert.match(theirs.err, /couldn't bring pstack up to date: .*pstack\/skills\/how\/SKILL\.md[\s\S]+The bots go on with the copy that is there/);
+
+  put(join(computer.home, "gitconfig"), "[url \"file:///nowhere\"]\n\tinsteadOf = https://github.com/cursor/plugins.git\n");
+  const offline = computer.bridge(OWN, "update-pstack");
+  assert.equal(offline.code, 1);
+  assert.match(offline.err, /couldn't bring pstack up to date: .*nowhere/);
+  assert.equal(computer.read(`${DOWNLOAD}/pstack/skills/how/SKILL.md`), "# how, our way");
+  assert.equal(computer.read(`${DOWNLOAD}/pstack/skills/why/SKILL.md`), "# why");
 });
 
 test("pstack is found where the person's own tool keeps it, and says how to work", (t) => {
   const computer = new Computer(t, { pstack: false });
-  assert.match(computer.bridge(OWN, "pstack").err, /pstack is not on this computer\.\nWith the person's yes/);
+  for (const command of ["pstack", "update-pstack"]) assert.match(computer.bridge(OWN, command).err, /pstack is not on this computer\.\nWith the person's yes/);
   computer.addPstack(join(".claude", "plugins", "cache", "cursor-plugins", "pstack", "0.9", "skills"));
+  assert.match(computer.bridge(OWN, "update-pstack").err, /pstack\/0\.9\/skills, and it wasn't downloaded by install-pstack\.\n.+the tool it belongs to/);
   const lead = computer.bridge(OWN, "pstack").out;
   assert.match(lead, /\.claude\/plugins\/cache\/cursor-plugins\/pstack\/0\.9\/skills\/poteto-mode\/SKILL\.md/);
   assert.match(computer.bridge(OWN, "pstack", "bug-fix").out, /worker\.md before anything else[\s\S]+playbooks\/bug-fix\.md[\s\S]+Never merge, deploy or force-push/);

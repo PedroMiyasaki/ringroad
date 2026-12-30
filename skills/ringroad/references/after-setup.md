@@ -61,7 +61,12 @@ A bot speaks only when somebody writes to it or a routine of its own runs. A tea
    - **Who talks to whom.** Count the lines of `log.md` that have a `>` in them, in each direction. More should come down than go up. If the chief gets progress, some text still asks for it: correct that text.
    - **What was left open:** boxes, assumptions, ideas that wait for a yes.
 3. Read each bot's instructions for things that stopped being true.
-4. Correct what is yours and can be undone. Then answer with one small table: what, how it stands, what to do. What waits for the person comes first. If a bot has had no work in a month, offer to retire it.
+4. Correct what is yours and can be undone. Then answer with one small table: what, how it stands, what to do. What waits for the person comes first. If a bot has had no work in a month, offer to retire it. If `check` dates pstack more than a month back, offer a newer one.
+
+## Bringing a team up to date
+
+- **The bridge:** `init`, as at the top of this page.
+- **pstack:** `node "<skill>/scripts/bridge" update-pstack`. A copy that was downloaded stays as it was that day until the person says yes to a newer one, because the engineering bots do what it says. The command prints what changed: tell the person in a line or two. If it can't be done, it says why, and the bots go on with the copy they have. With the two tools on two computers, run it on both.
 
 ## Closing a company
 

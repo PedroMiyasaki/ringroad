@@ -4,7 +4,7 @@ import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { CALL, forward, isFile, onPath, oneLine, run } from "./base.mjs";
 import { FOLDER, reach, readLog, sharedFolderProblem } from "./company.mjs";
-import { PSTACK_WAY_OUT, findPstack } from "./pstack.mjs";
+import { PSTACK_WAY_OUT, findPstack, pstackDay } from "./pstack.mjs";
 import { textProblems } from "./texts.mjs";
 import { webhookOf } from "./webhook.mjs";
 
@@ -19,7 +19,8 @@ async function computerRows(tools, company) {
   const isNew = major > 18 || (major === 18 && minor >= 3);
   add("node", isNew ? "ok" : "missing", process.versions.node, isNew ? "" : "The bridge needs Node 18.3 or later.");
   const pstack = findPstack();
-  add("pstack", pstack ? "ok" : "missing", pstack || "not on this computer", pstack ? "" : `Engineering works with it, so nothing is ready without it. ${PSTACK_WAY_OUT}`);
+  const day = pstackDay(pstack);
+  add("pstack", pstack ? "ok" : "missing", pstack ? `${pstack}${day && `, as of ${day}`}` : "not on this computer", pstack ? "" : `Engineering works with it, so nothing is ready without it. ${PSTACK_WAY_OUT}`);
   const git = onPath("git");
   add("git", git ? "ok" : "missing", git ? oneLine(run(git, ["--version"]).out) : "not found", git ? "" : "The person installs git.");
   if (!there) {

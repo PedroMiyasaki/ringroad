@@ -15,7 +15,7 @@ These pages are for people. Your agent reads its own, in [`skills/ringroad`](../
 | You want to | Read |
 |---|---|
 | See who does what on an ordinary week | [A normal week](guides/a-normal-week.md) |
-| Add an area or a repo, change a tool, check a team, close one | [Grow or close a team](guides/grow-or-close.md) |
+| Add an area or a repo, change a tool, check a team, bring it up to date, close one | [Grow or close a team](guides/grow-or-close.md) |
 | Use a tool that has no page here | [Bring your own tool](guides/bring-your-own-tool.md) |
 
 ## Understand why it is built like this

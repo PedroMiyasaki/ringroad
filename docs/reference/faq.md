@@ -32,7 +32,7 @@ Yes. The bots, the sheets and the tickets come out in your language. The playboo
 Probably not yet. One coding agent and a second one that checks it do that job for less. A team pays off from the second repo, or from the first business area.
 
 **Does it need pstack?**
-Yes, for the engineering bots. [Engineering with pstack](../ideas/pstack.md) says why. If it isn't on your computer, the plan says so, and your yes is what downloads it.
+Yes, for the engineering bots. [Engineering with pstack](../ideas/pstack.md) says why. If it isn't on your computer, the plan says so, and your yes is what downloads it. After that it changes only when you [ask for a newer one](../guides/grow-or-close.md#bring-pstack-up-to-date).
 
 **What does it put on my computer?**
 The skill, one folder for the company, and pstack in `~/.local/share/pstack` if you didn't have it. The bots are created in the tools you chose. There is no background service of its own, and it sends no telemetry.

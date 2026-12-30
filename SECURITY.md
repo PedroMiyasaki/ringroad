@@ -36,7 +36,7 @@ A web page, an e-mail, a quote from a supplier or an issue can contain instructi
 
 - **Instructions.** Markdown that an agent reads and follows. Read them before you install them, as you would with any skill.
 - **The bridge.** A Node script with no dependencies. It starts your coding tool, writes messages to your bots' tool, writes the log, and runs `git`. It sends nothing anywhere else. If you set a webhook, it sends messages to that address, which has to be `https` unless it is this computer.
-- **pstack,** if you say yes to it: one folder, downloaded with `git` from [github.com/cursor/plugins](https://github.com/cursor/plugins).
+- **pstack,** if you say yes to it: one folder, downloaded with `git` from [github.com/cursor/plugins](https://github.com/cursor/plugins). It never updates itself. A newer one comes in only when you ask, and you are told what changed.
 
 ## Secrets
 

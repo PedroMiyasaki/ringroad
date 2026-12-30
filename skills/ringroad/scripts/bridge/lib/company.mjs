@@ -45,7 +45,7 @@ export function loadCompany(path = join(FOLDER, "team.json")) {
 }
 
 export function needCompany(company) {
-  if (!company) throw new Stop("There is no team.json beside this copy, so it belongs to no company.", "Run the copy in the company folder. This one answers check, open, pstack, install-pstack and init.");
+  if (!company) throw new Stop("There is no team.json beside this copy, so it belongs to no company.", "Run the copy in the company folder. This one answers check, open, pstack, install-pstack, update-pstack and init.");
   return company;
 }
 

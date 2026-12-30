@@ -33,7 +33,7 @@ pstack was written for Cursor, now called Grok Build, and its authors support th
 2. **A page translates the names.** pstack says `Task` where another tool says `subagent`. [`pstack.md`](../../skills/ringroad/scripts/bridge/pstack.md) has the table. It is mine, not theirs. If something in it is wrong, that is a bug here.
 3. **`check` looks for it.** A team isn't ready until pstack is on the computer and each engineering bot has said in the log that it opened.
 
-If you already have pstack as a plugin, that copy is used. If not, the setup asks first, and then `install-pstack` downloads one folder into `~/.local/share/pstack`.
+If you already have pstack as a plugin, that copy is used. If not, the setup asks first, and then `install-pstack` downloads one folder into `~/.local/share/pstack`. It stays as it was that day until you [ask for a newer one](../guides/grow-or-close.md#bring-pstack-up-to-date).
 
 ## Where the two disagree
 

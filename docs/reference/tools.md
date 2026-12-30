@@ -55,4 +55,4 @@ Tried on 2026-12-30, from the public address. All 48 files arrived, the same as 
 |---|---|
 | Node, for the bridge | 18.3 or later. No dependencies |
 | Node, for `npx skills` | 22.20 or later |
-| pstack | The copy that is on your computer. `install-pstack` fetches the current one |
+| pstack | The copy that is on your computer. `install-pstack` downloads it once, and `update-pstack` [brings it up to date](../guides/grow-or-close.md#bring-pstack-up-to-date) |
