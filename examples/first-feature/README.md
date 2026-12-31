@@ -50,7 +50,7 @@ The line after Lin's shows what the chief is for. The API was live by then, and 
 
 ## One agent alone
 
-The same issue, the same repos, the same model, and nobody to ask. I ran it three times:
+The same issue, the same repos, the same model, and nobody to ask. I ran it three times. A fourth run isn't counted, because that agent came across a team's branches for the same issue on my computer, and looked into them.
 
 | | The team | One agent alone, three times |
 |---|---|---|
