@@ -1,66 +1,95 @@
 # What Ana saw
 
-Three messages, word for word. Between them Ana got five short lines, such as "All three clicks landed. Now I'm giving the two repo bots their instructions, before anything else reaches them."
+Every card and the last message, word for word. Between them Ana got nine short lines:
+
+- "The plan is nearly ready. One last check, on an OpenCode setting that affects whether bots can end up running twice."
+- "Building it. First the OpenCode setting you approved, then the company folder."
+- "Company folder is ready. Now writing each bot's instructions, with the same seven company facts in all six."
+- "Instructions are written. Now the sidebar sections and the three OpenBot bots."
+- "The three "Create bot" cards are waiting in Orca. Meanwhile I'm checking the OpenBot bots took their instructions and setting up the sweep script."
+- "The three Orca bots and the Local scripts switch are done. One click didn't land: Linear isn't connected to `chief-acme` yet (Marketplace, Apps, tick only `chief-acme`). I'm carrying on without it."
+- "The sweep script is in place. Now the real test: `chief-acme` loads pstack and sends a hello to each repo bot."
+- "The bridge works in both directions. Next, what each repo bot answered, and a test run of the Friday summary routine before I turn it on."
+- "The test draft is good, so both routines go on. Then a final check."
 
 ## 1. The plan
 
-A card with the title "Acme: build this team of five?" and two buttons, **Build it** and **Change something first**.
+A card with the title "Your team at Acme: build these six?" and three buttons, **Build it, with that setting**, **Build it, leave OpenCode alone** and **Change something first**.
 
-> Nothing exists yet.
+> Six bots. Nothing exists yet.
 >
 > ```
-> Ana
->  └─ chief-acme           [OpenBot]  leads engineering
->      ├─ marketing-acme   [OpenBot]  calendar, newsletter, Instagram
->      ├─ purchasing-acme  [OpenBot]  importers and quotes
->      ├─ acme-api         [Orca]     orders and stock
->      └─ acme-web         [Orca]     the shop
+> Ana, head of engineering
+>  └─ chief-acme         [OpenBot]  leads engineering, with pstack
+>      ├─ partners-acme  [OpenBot]  new roasters: keys, test order, docs, sheet
+>      ├─ support-acme   [OpenBot]  hard questions, known issues, Lucia's summary
+>      ├─ acme-api       [Orca]     owns acme-api
+>      ├─ acme-web       [Orca]     owns acme-web
+>      └─ acme-infra     [Orca]     owns acme-infra
 > ```
 >
-> - **First job:** the orders that arrive twice.
-> - **On a clock:** weekdays 8:30, a check for stuck work. Mondays, `marketing-acme` brings the newsletter that's due and `purchasing-acme` warns about prices running out.
-> - **Yours as before:** merging, the API deploy, anything that goes out. Merging acme-web puts the shop live, so never on a Friday.
-> - **Access and cost:** all five get full access to this computer and run on your Claude account (Opus, max effort). The Orca two run commands and edit files without asking.
-> - No bot for packing and customer replies: that's Lucia's work.
+> **Check this:** a merge in `acme-infra` applies Terraform to staging **and production** by itself (`.github/workflows/apply.yml`, `-auto-approve`). The bots will treat that merge as a deploy.
 >
-> I'll ask your Orca bot `helper` to set up the two repo bots. You'll have **3 clicks** near the end.
+> **All six start out knowing**
+> - An account pays; a member is a person in it; a box is one delivery.
+> - Roasters are partners, never customers.
+> - No customer data in a ticket or a prompt.
+> - Only Lucia's team writes to the offices.
+> - The API goes out first and keeps working with the old web.
+> - Postgres stays; decisions are in `docs/adr`.
+> - You cut releases Tuesdays and Thursdays, never in the first week of the month.
+>
+> **Work:** you and Ben plan in Linear ENG → `chief-acme` briefs → a builder builds, a separate verifier runs it → you, Theo or Lin review → you merge and release.
+>
+> **On a clock:** weekdays 8:30, a script wakes `chief-acme` only if work stopped. Fridays 8:30, `support-acme` drafts Lucia's summary. Orca also has each of its bots look around every 4 hours on weekdays.
+>
+> **Access and cost:** they can use this computer as I do. The Orca bots run commands and edit files without asking. All run on your Claude account, Opus at max effort, on one plan.
+>
+> **I assumed:** "first week" means the 1st to the 7th. Intercom stays unconnected, so you paste questions without names.
+>
+> **Your clicks later:** 3 "Create bot" in Orca, 1 switch for `chief-acme`, 1 Linear connection. Maybe GitHub in Orca too.
+>
+> **OpenCode setting I recommend**
+>
+> `opencode service set disabled true`. Without it, an opencode command can start a second copy of a running bot. While on, OpenCode can't pair with another device. Undo: opencode service unset disabled.
 
 ## 2. The clicks
 
-A card with the title "Acme: your 3 clicks" and one button, **Done**.
+A card with the title "Your 5 clicks" and one button, **Done**.
 
-> **1. OpenBot**
+> The three OpenBot bots exist. These are yours to press.
 >
-> chief-acme's settings, Permissions: turn on Local scripts. This lets programs on this computer send chief-acme messages, answer its ordinary approval cards and change its settings. It's how your repo bots reach it.
+> **1-3. Orca, in helper's chat**
 >
-> **2. Orca, in helper's chat**
+> Press "Create bot" on the three cards: acme-api, acme-web, acme-infra. Keep the names. This lets them work in your repos, without asking before commands.
 >
-> On the acme-api card, press Create bot.
+> **4. OpenBot, chief-acme, Settings, Permissions**
 >
-> **3. Orca, in helper's chat**
+> Turn on "Local scripts". Programs on this computer can then message chief-acme, answer its ordinary approval cards and change its settings. It is how repo bots reach it.
 >
-> On the acme-web card, press Create bot.
+> **5. OpenBot, Marketplace, Apps**
+>
+> Connect Linear and tick only chief-acme (a new app starts on for every bot). Until then you paste issues.
 
 ## 3. The hand-over
 
-> **Acme is ready.** For code, start with `chief-acme`; for the rest, go straight to that lead.
+> **Your team at Acme is ready.** Talk to `chief-acme`, or straight to a lead or repo bot.
 >
 > ```
-> Ana
->  └─ chief-acme           [OpenBot]  engineering
->      ├─ marketing-acme   [OpenBot]  newsletter, Instagram
->      ├─ purchasing-acme  [OpenBot]  importers, quotes
->      ├─ acme-api         [Orca]     orders and stock
->      └─ acme-web         [Orca]     the shop
+> Ana, head of engineering
+>  └─ chief-acme         [OpenBot]  leads engineering, with pstack
+>      ├─ partners-acme  [OpenBot]  new roasters
+>      ├─ support-acme   [OpenBot]  hard questions, Lucia's summary
+>      ├─ acme-api       [Orca]
+>      ├─ acme-web       [Orca]
+>      └─ acme-infra     [Orca]
 > ```
 >
-> **Waiting for you**
-> - **Newsletter for 6 January:** `marketing-acme` has a draft. It needs your three coffees, how they taste, and your yes.
-> - **Ask Ben by 8 January:** the Ethiopian from Norden Green (1,176 €) holds its price only until Saturday the 9th.
->
-> **Good to know**
-> - **Double orders:** I've handed this to `chief-acme`. The fix should reach you from `acme-api` as a pull request; you merge and deploy, but not on Friday the 1st.
-> - **Your shop may not be going live on merge:** its deploy needs a lock file that isn't in the repo, and the command that updates it from the API points to a missing script. I saw this in the files and haven't run either. `chief-acme` can take it next.
-> - **Password:** your note's transcript includes the shop's admin password. I copied it nowhere else, but change it.
-> - **Tried:** messages reach both repo bots and come back, and both can get to GitHub. No code has been built or checked by the team yet; the double orders will be the first.
-> - **Keep Orca open,** or its two bots stop.
+> - **Waiting for you:** Linear isn't connected (OpenBot, Marketplace, Apps, tick only `chief-acme`). Until then, paste it the issue.
+> - **Tried:** `check` finds nothing missing. Messages reached all three repo bots and they answered, `acme-api` got a question up to the chief, and all three reach GitHub as `acme-coffee`.
+> - **Not tried:** a real build and verify, and the chief waking from its 8:30 sweep. Start with a small issue: "Take this to a pull request."
+> - **Friday's summary:** a test draft for 1 January is in `support-acme`'s chat. Check its "to confirm" marks before you send it. It now runs Fridays at 8:30.
+> - **Still yours:** merges and releases. A merge in `acme-infra` reaches production.
+> - **Releases:** today is the last release day before Tuesday 12 January, if "first week" means the 1st to the 7th. The latest commit on `main` in the API and web is already a release.
+> - **Juniper:** their test order came back without the grind size, and "grind" appears nowhere in `acme-api` or `acme-web`. I noted it for `partners-acme`; nobody has started on it.
+> - **Password:** the staging password is still in `transcript.txt`. I didn't copy it into the team's files. It's worth changing.

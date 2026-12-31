@@ -153,7 +153,48 @@ test("pstack is found where the person's own tool keeps it, and says how to work
   assert.match(lead, /\.claude\/plugins\/cache\/cursor-plugins\/pstack\/0\.9\/skills\/poteto-mode\/SKILL\.md/);
   assert.match(computer.bridge(OWN, "pstack", "bug-fix").out, /worker\.md before anything else[\s\S]+playbooks\/bug-fix\.md[\s\S]+Never merge, deploy or force-push/);
   assert.match(computer.bridge(OWN, "pstack", "verify").out, /You wrote none of this change, and you fix nothing/);
+  assert.match(computer.bridge(OWN, "pstack", "verify").out, /Then try to break it: .+ that somebody can give it[\s\S]+It fails only for what this change breaks for somebody who can run into it/);
+  for (const what of ["bug-fix", "verify"]) assert.match(computer.bridge(OWN, "pstack", what).out, /a port that you saw free, and stop only what you started/);
   assert.match(computer.bridge(OWN, "pstack", "cooking").err, /no playbook called cooking/);
+});
+
+test("what everyone at the company knows is in every bot's text, and goes along to a builder and a verifier", (t) => {
+  const computer = new Computer(t);
+  const company = computer.company({ bots: "openbot", code: "claude-code" });
+  assert.equal(company.check()["company memory"].state, "weaker");
+  assert.doesNotMatch(company.bridge("pstack", "bug-fix").out, /What everyone/);
+
+  put(join(company.folder, "company.md"), `# Acme
+
+- Not for everyone.
+
+<!-- everyone -->
+- An account is a company, and a member is a person.
+- No customer data in a ticket, a prompt or a log.
+<!-- /everyone -->
+
+- Not for everyone either.
+`);
+  const before = company.check();
+  assert.match(before["company memory"].detail, /^2 lines in company\.md/);
+  for (const bot of ["chief-acme", "marketing-acme", "acme-api"]) {
+    assert.equal(before[bot].state, "missing", bot);
+    assert.match(before[bot].detail, /lacks 2 of the lines that everyone here knows, such as "An account is a company, and a member is a person\."/);
+  }
+
+  const known = "\n\n- An account is a company,\n  and a member is a person.\n- No customer data in a ticket, a prompt or a log.\n";
+  for (const [at, text] of [
+    [join(computer.home, "OpenBot/Agents/agent-1/AGENTS.md"), "I lead engineering, always with pstack."],
+    [join(computer.home, "OpenBot/Agents/agent-2/AGENTS.md"), "I lead marketing."],
+    [join(company.folder, "engineering/repos/acme-api.md"), "I always work with pstack."],
+  ]) put(at, text + known);
+  const after = company.check();
+  for (const bot of ["chief-acme", "marketing-acme", "acme-api"]) assert.doesNotMatch(after[bot].detail, /everyone/, bot);
+
+  for (const what of ["bug-fix", "verify"]) {
+    assert.match(company.bridge("pstack", what).out, /What everyone at acme knows, which holds for this work too:\n- An account is a company, and a member is a person\.\n- No customer data in a ticket, a prompt or a log\.\n$/);
+  }
+  assert.doesNotMatch(company.bridge("pstack").out, /What everyone/, "whoever leads has it in their own instructions");
 });
 
 test("a team.json that can't work says why", (t) => {

@@ -73,7 +73,7 @@ The line on how a builder and a verifier start, for `## How I work`:
 
 And the end of the line on stopping at a proven pull request:
 
-> I keep `orca automations watch-pr <owner/repo>#NUMBER --bot <company>-<repo>` on it until it is merged or closed.
+> I keep `orca automations watch-pr <owner/repo>#NUMBER --bot <company>-<repo> --for 72h` on it until it is merged or closed. It wakes me once, for a review, a comment, a check that ended or the merge. So I set it again each time.
 
 A bot with no repo yet gets `REPO` for the id. In a repo with no remote, or without `gh`, say branch where the template says pull request, and leave `watch-pr` out.
 
@@ -99,13 +99,15 @@ Under **Needs you**, or only in the bot's chat, as the person has it set: the bo
 
 New bots start in **Full access**. They run commands and edit files on that computer without stopping to ask. The plan of step 4 says so. It changes in the bot's settings, Permissions. With Ask for approval, every line that goes through the bridge waits for a click too.
 
-## After the merge
+## The review and the merge
 
-`watch-pr` tells the bot when the person merges. It needs GitHub connected in Orca, which the bot sees with `orca bot connectors` from its own chat. Connecting it is a sign-in, so it is the person's. Without it, the bot learns of the merge from the person or from the chief's sweep.
+`watch-pr` wakes the bot at the first thing that happens to the pull request: a review, a comment, a check that ended, a conflict, the merge. Then it is gone, so the bot sets it again until the pull request is closed. Without `--for`, it gives up after two hours and wakes the bot for nothing.
+
+It needs GitHub connected in Orca, which the bot sees with `orca bot connectors` from its own chat. Connecting it is a sign-in, so it is the person's. Without it, the bot learns of a review or a merge from the person, or from the chief's sweep.
 
 ## What Orca does by itself
 
-This goes in the engineering sheet, under "How we work here".
+This goes in the engineering sheet, under "The bots here".
 
 | What | What it means | Where to change it |
 |---|---|---|

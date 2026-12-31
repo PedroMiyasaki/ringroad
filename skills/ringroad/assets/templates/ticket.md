@@ -1,11 +1,11 @@
-# 0001: <what will be true afterwards, in a few words>
+# <0001, or the issue's key in the company's tracker>: <what will be true afterwards, in a few words>
 
 Status: open
 Playbook: <bug-fix | feature | refactoring | perf-issue | prototype>
-For: <repo bot>
-From: <who or what raised it, with the link>
+For: <repo bot. When it touches a contract, both, and the lead of the batch first>
+From: <the issue, with its link, or who or what raised it>
 Merge: <Person>
-Waiting for it: <the bot that leads that area, such as marketing-acme, or nobody>
+Waiting for it: <the bot that leads that area, or nobody>
 
 ## Outcome
 
@@ -15,9 +15,13 @@ Waiting for it: <the bot that leads that area, such as marketing-acme, or nobody
 
 <Who it helps, or what it costs today. Two lines.>
 
+## Decided
+
+<What the design settled, and why: the shape, what passes between repos, what comes first. How to build it isn't here. Drop this section when there was nothing to settle.>
+
 ## Proof
 
-<What would convince someone who wasn't there: the command and its result, a screenshot, a number before and after.>
+<What would convince someone who wasn't there: the command and its result, a screenshot, a number before and after. The first case is the way people will use it most.>
 
 ## Bounds
 

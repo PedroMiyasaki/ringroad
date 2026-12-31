@@ -21,7 +21,7 @@ Kept by `<area>-<company>`. The others read it, and only its lead writes in it. 
 ## Where things are
 
 - <The person's own files for this area, by path, and what each one holds.>
-- <Where requests arrive, and how they reach the lead: a file it reads, or what <Person> pastes in its chat.>
+- <Where requests arrive, and how they reach the lead: a system it can read, a file, or what <Person> pastes in its chat.>
 - What its lead makes for others: this folder.
 - <Accounts and tools, names only.>
 

@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { test } from "node:test";
-import { Computer, forward, put } from "./lab.mjs";
+import { Computer, OWN, forward, put } from "./lab.mjs";
 
 const PAIR = { bots: "openbot", code: "orca" };
 
@@ -97,8 +97,18 @@ test("news from a colleague is signed, and before there is a company anyone can 
   assert.equal(company.bridge("across", "acme-api", "--from", "marketing-acme", "The launch moved to March 3").code, 0);
   assert.equal(computer.calls("orca").at(-1)[3], "[ringroad:marketing-acme] The launch moved to March 3");
   assert.match(company.log[0], /marketing-acme > acme-api \| - \| sent/);
-  const skill = join(company.folder, "..", "..", "..", "..", "nowhere");
-  assert.ok(skill);
+  assert.equal(computer.bridge(OWN, "across", "acme-api", "--tools", "openbot+orca", "--from", "setup", "Are you there?").code, 0);
+  assert.equal(computer.calls("orca").at(-1)[3], "[ringroad:setup] Are you there?");
+});
+
+test("what one repo told the other is told again when it changes, and whoever sends it hears that", (t) => {
+  const { computer, company } = acme(t, { repos: [{ bot: "acme-api", path: "/code/acme-api" }, { bot: "acme-web", path: "/code/acme-web" }] });
+  computer.env.ORCA_BOTS = '[{"name":"acme-api","chats":{"home":true}},{"name":"acme-web","chats":{"home":true}}]';
+  put(join(company.folder, "engineering/tickets/0009-pause.md"), "# 0009: Pause\n\nStatus: started\nPlaybook: feature\nFor: acme-api, then acme-web\n");
+  const across = (from, work) => company.bridge("across", "acme-web", "--from", from, "--work", work, "The route is on the branch").out;
+  assert.match(across("acme-api", "0009"), /Sent to acme-web.*\nIf any of that changes, tell acme-web again\. That needs nobody's yes\./);
+  assert.doesNotMatch(across("marketing-acme", "0009"), /tell acme-web again/);
+  assert.doesNotMatch(across("acme-api", "0007"), /tell acme-web again/);
 });
 
 test("a decision reaches the chief's chat, and the log", (t) => {

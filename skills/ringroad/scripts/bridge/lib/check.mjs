@@ -3,7 +3,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { CALL, forward, isFile, onPath, oneLine, run } from "./base.mjs";
-import { FOLDER, reach, readLog, sharedFolderProblem } from "./company.mjs";
+import { FOLDER, everyoneKnows, reach, readLog, sharedFolderProblem } from "./company.mjs";
 import { PSTACK_WAY_OUT, findPstack, pstackDay } from "./pstack.mjs";
 import { textProblems } from "./texts.mjs";
 import { webhookOf } from "./webhook.mjs";
@@ -35,6 +35,13 @@ async function computerRows(tools, company) {
 }
 
 const TEXTS_WAY_OUT = "Whoever sets this up corrects it. The skill's assets/templates has the texts, and its references/bridge.md the fields of team.json.";
+
+/** Is there anything that everyone here knows? A bot that lacks some of it says so in its own row. */
+function memoryRow(add) {
+  const { length } = everyoneKnows();
+  if (length) return add("company memory", "ok", `${length} ${length === 1 ? "line" : "lines"} in company.md that every bot carries`);
+  add("company memory", "weaker", "company.md has nothing between <!-- everyone --> and <!-- /everyone -->", "The bots know their own place, and not what everyone at this company knows. The person says it, and the skill's assets/templates/company.md shows where it goes.");
+}
 
 /** One lead for each area and one folder for each lead: the chief's own area first. */
 function areaRows(tools, company, add) {
@@ -86,6 +93,7 @@ function triedRow(company, add) {
 async function companyRows(tools, company) {
   const rows = [];
   const add = (name, state, detail, wayOut = "") => rows.push({ name, state, detail, wayOut });
+  memoryRow(add);
   areaRows(tools, company, add);
   await wakeRow(tools, company, add);
   if (tools.code.checkBots) await tools.code.checkBots(company, add);

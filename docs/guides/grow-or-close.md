@@ -1,6 +1,18 @@
 # Grow or close a team
 
-A company changes, and its team changes with it. Say each of these to the chief if it has the skill, or to the agent that built the team. The steps that the agent follows are in [after-setup.md](../../skills/ringroad/references/after-setup.md).
+Your job changes, the company changes, and the team changes with them. Say each of these to the chief if it has the skill, or to the agent that built the team. The steps that the agent follows are in [after-setup.md](../../skills/ringroad/references/after-setup.md).
+
+## Teach the team something
+
+> Everyone should know this: from January on, a box can hold tea. "Coffees" in the code means both.
+
+A word, a rule, a decision with its reason, something that went wrong once. It becomes one line in the company's sheet and the same line in every bot. `check` names each bot that doesn't have it yet, and whoever builds or tests from then on gets it by itself.
+
+How work goes can change too:
+
+> Lin reviews everything in acme-infra now, and we release on Wednesdays as well.
+
+That goes in the engineering sheet, and to the bots that it touches.
 
 ## Add a repo
 
@@ -10,23 +22,23 @@ The agent reads the repo and looks for a contract with the ones you have. It tel
 
 ## Add an area
 
-> We started selling to cafés. I want a lead for that.
+> I'm taking over hiring for engineering. I want a lead for that.
 
-Describe it the way you did in the recording: what happens, how often, who decides, what you forget. The area gets a folder, a lead and a line in the company's sheet. If another lead was doing part of that work, it hands over its open points.
+Describe it the way you did in the recording: what happens, how often, with whom, who decides. The area gets a folder, a lead and a line in the company's sheet, and the lead starts out knowing what every other bot knows. If another lead was doing part of that work, it hands over its open points.
 
 Something you do once isn't an area. Give it to the chief, or to the lead it belongs to.
 
 ## Ask for a routine
 
-> Every Monday, draft the newsletter that goes out that week.
+> Every other Friday, look at which roasters are stuck in onboarding, and show me the next step for each.
 
-A bot speaks only when somebody writes to it, or when a routine of its own runs. A team starts with the sweep, and with one or two more if your recording asked for them. Add another when there is a date that costs you something when it is missed, or a page that somebody should watch. Each run that reaches a model spends your plan.
+A bot speaks only when somebody writes to it, or when a routine of its own runs. A team starts with the sweep, and with one or two more if your recording asked for them. Add another when something comes back on fixed dates, or when there is a page that somebody should watch. Each run that reaches a model spends your plan.
 
 ## Hand over a deploy
 
-> From now on, chief-acme deploys the web shop after I merge. Ask me first each time.
+> From now on, chief-acme cuts the release of acme-web after I merge. Ask me first each time.
 
-Until you say it in words, what you deploy by hand stays yours. Start with the repo that is easiest to roll back. "Ask me first" can become "go ahead" later, when you trust it.
+Until you say it in words, what you release by hand stays yours. What you need somebody else's yes for, you can't hand over. Start with the repo that is easiest to roll back. "Ask me first" can become "go ahead" later, when you trust it.
 
 ## Change a tool
 

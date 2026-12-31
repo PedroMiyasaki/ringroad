@@ -6,7 +6,7 @@ Everything these pages lean on, with what each one can carry. All of it was read
 
 ## The loops
 
-Used in [Two loops](loops.md).
+Used in [The cycle, and its two loops](loops.md).
 
 | Source | What it says |
 |---|---|
@@ -20,9 +20,9 @@ Used in [Two loops](loops.md).
 
 | Source | What it says | Where it is used |
 |---|---|---|
-| [Louis Claxton, Anthropic, August 2026](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) | Six stages, each leaving a file that the next one reads | [Two loops](loops.md#beside-the-ai-native-sdlc) |
-| [Claxton, Krishna and Park, December 2026](https://claude.com/resources/articles/the-path-to-an-ai-native-sdlc-where-and-how-to-start) | Where to start, and one owner for a spec that crosses services | Two loops |
-| [Ryan Lopopolo, OpenAI, February 2026](https://openai.com/index/harness-engineering/) | "Humans steer. Agents execute." | [The idea](philosophy.md) |
+| [Louis Claxton, Anthropic, August 2026](https://claude.com/resources/articles/the-ai-native-sdlc-playbook) | Six stages, each leaving a file that the next one reads | [The cycle](loops.md#six-stages), [practices](practices.md) |
+| [Claxton, Krishna and Park, December 2026](https://claude.com/resources/articles/the-path-to-an-ai-native-sdlc-where-and-how-to-start) | Where to start, one owner for a spec that crosses services, and how trust grows | The cycle, practices |
+| [Ryan Lopopolo, OpenAI, February 2026](https://openai.com/index/harness-engineering/) | "Humans steer. Agents execute." And what an agent can't see doesn't exist for it | [The idea](philosophy.md), practices |
 
 ## Quiet
 
@@ -45,7 +45,7 @@ Used in [Why little goes up](quiet.md).
 
 ## Behind the design
 
-The other pages don't quote these. They shaped what is here.
+These shaped what is here. [Born with good practices](practices.md) quotes the first two.
 
 | Source | What I took from it |
 |---|---|

@@ -1,6 +1,6 @@
 {
   "name": "ringroad-bridge",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Lets the bridge of a company folder be called as: node \"<company folder>/bridge\" <command>",
   "private": true,
   "type": "module",

@@ -1,0 +1,454 @@
+diff --git a/openapi.yaml b/openapi.yaml
+index 4e54dcd..c92d9d7 100644
+--- a/openapi.yaml
++++ b/openapi.yaml
+@@ -2,12 +2,26 @@ openapi: 3.1.0
+ info: { title: acme-api, version: "2" }
+ paths:
+   /accounts/{account}/subscription:
+-    get: { summary: What an account gets, and how often }
++    get: { summary: "What an account gets, and how often", responses: { "200": { description: "The subscription, with its pauses", content: { application/json: { schema: { $ref: "#/components/schemas/Subscription" } } } } } }
++  /accounts/{account}/pauses:
++    post:
++      { summary: "Pause the subscription from a day to a day, both included", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Pause" } } } }, responses: {
++        "200": { description: "The pause is added. The body lists the pauses of the subscription", content: { application/json: { schema: { $ref: "#/components/schemas/PauseList" } } } },
++        "400": { description: "The body is empty or not JSON", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } },
++        "404": { description: "The account has no subscription", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } },
++        "413": { description: "The body is larger than 64 KB", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } },
++        "422": { description: "Refused, with the reason in error: a day that is not YYYY-MM-DD, a last after 9998-12-31, first after last, first before today, or a day already paused", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } } }
+   /accounts/{account}/boxes:
+     get: { summary: The boxes that went out and the next one }
+   /accounts/{account}/invoices/{month}:
+     get: { summary: The invoice of a month }
+   /partner/orders:
+-    get: { summary: What a roaster has to roast, as JSON }
++    get: { summary: "What a roaster has to roast, as JSON" }
+   /partner/orders.csv:
+-    get: { summary: The same, for roasters without a system }
++    get: { summary: "The same, for roasters without a system" }
++components:
++  schemas:
++    Pause: { type: object, required: [first, last], properties: { first: { type: string, format: date }, last: { type: string, format: date } } }
++    PauseList: { type: object, required: [pauses], properties: { pauses: { type: array, items: { $ref: "#/components/schemas/Pause" } } } }
++    Subscription: { type: object, properties: { pauses: { type: array, description: "Empty when there are none", items: { $ref: "#/components/schemas/Pause" } } } }
++    Error: { type: object, required: [error], properties: { error: { type: string } } }
+diff --git a/src/server.js b/src/server.js
+index 2d4d687..6fd6508 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,23 +1,56 @@
+ import { createServer } from "node:http";
+ import { invoiceFor } from "./invoices.js";
+ import { boxes } from "./store.js";
+-import { subscriptionOf } from "./subscriptions.js";
++import { Refused, addPause, subscriptionView } from "./subscriptions.js";
++
++const today = () => new Date().toISOString().slice(0, 10);
+
+ const routes = [
+-  ["GET", /^\/accounts\/([^/]+)\/subscription$/, (account) => subscriptionOf(account)],
++  ["GET", /^\/accounts\/([^/]+)\/subscription$/, (account) => subscriptionView(account)],
++  ["POST", /^\/accounts\/([^/]+)\/pauses$/, (account, body) => ({ pauses: addPause(account, body, today()) })],
+   ["GET", /^\/accounts\/([^/]+)\/boxes$/, (account) => boxes.filter((box) => box.account === account)],
+   ["GET", /^\/accounts\/([^/]+)\/invoices\/(\d{4}-\d{2})$/, (account, month) => invoiceFor(account, month)],
+   ["GET", /^\/partner\/orders$/, () => boxes],
+ ];
+
+-export const server = createServer((request, response) => {
++/** The largest body a request may send, in bytes. Past it the answer is 413, and the reading stops at the chunk that crosses it. */
++const MAX_BODY_BYTES = 64 * 1024;
++
++/** A request answered with `status` and `{ error }`, before any route is run. */
++class Answer extends Error {
++  constructor(status, message) {
++    super(message);
++    this.status = status;
++  }
++}
++
++/** The body of a request, read as JSON. Throws Answer 413 past MAX_BODY_BYTES, and Answer 400 when it is not JSON. */
++async function bodyOf(request) {
++  const chunks = [];
++  let size = 0;
++  for await (const chunk of request) {
++    size += chunk.length;
++    if (size > MAX_BODY_BYTES) throw new Answer(413, "the body is too large");
++    chunks.push(chunk);
++  }
++  try {
++    return JSON.parse(Buffer.concat(chunks).toString("utf8"));
++  } catch {
++    throw new Answer(400, "the body must be JSON");
++  }
++}
++
++export const server = createServer(async (request, response) => {
+   const answer = (status, body) => response.writeHead(status, { "Content-Type": "application/json" }).end(JSON.stringify(body));
+   for (const [method, path, handle] of routes) {
+     const match = request.method === method && request.url.match(path);
+     if (!match) continue;
+     try {
+-      return answer(200, handle(...match.slice(1)));
++      const body = method === "POST" ? await bodyOf(request) : undefined;
++      return answer(200, handle(...match.slice(1), body));
+     } catch (error) {
++      if (error instanceof Refused) return answer(422, { error: error.message });
++      if (error instanceof Answer) return answer(error.status, { error: error.message });
+       return answer(404, { error: error.message });
+     }
+   }
+diff --git a/src/subscriptions.js b/src/subscriptions.js
+index eca3dd0..fe64af2 100644
+--- a/src/subscriptions.js
++++ b/src/subscriptions.js
+@@ -13,11 +13,79 @@ export function subscriptionOf(account) {
+   return subscription;
+ }
+
+-/** Plans the next box: `everyDays` after the last one, or today when it is the first. A roaster sees it from then on. */
++/** A pause that is refused for its content. The route answers it with 422. */
++export class Refused extends Error {
++  name = "Refused";
++}
++
++/** The subscription as the API answers it: `pauses` is always there, empty when there are none. */
++export function subscriptionView(account) {
++  const subscription = subscriptionOf(account);
++  return { ...subscription, pauses: subscription.pauses ?? [] };
++}
++
++/** True for a day written "YYYY-MM-DD" that exists: "2027-02-28" yes, "2027-02-30" and "11/01/2027" no. */
++export function isDay(value) {
++  if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
++  const date = new Date(`${value}T00:00:00Z`);
++  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
++}
++
++/** The last day a pause can run to. A pause to 9999-12-31, or open-ended, is refused: whether pauses can be open-ended is not decided yet. */
++const LAST_PAUSE_DAY = "9998-12-31";
++
++/** Why a pause from `first` to `last`, both days included, cannot go on the `pauses` list, or null when it can. */
++export function refusalOf({ first, last }, pauses, today) {
++  if (!isDay(first) || !isDay(last)) return "first and last must be days written YYYY-MM-DD";
++  if (last > LAST_PAUSE_DAY) return `a pause can't run past ${LAST_PAUSE_DAY}`;
++  if (first > last) return "first is after last";
++  if (first < today) return `first is before today, ${today}`;
++  const clash = pauses.find((pause) => first <= pause.last && pause.first <= last);
++  if (clash) return `the days are already paused, from ${clash.first} to ${clash.last}`;
++  return null;
++}
++
++/** Adds a pause to the subscription of `account`, after the ones already there, or throws Refused with the reason. */
++export function addPause(account, body, today) {
++  const subscription = subscriptionOf(account);
++  const pause = { first: body?.first, last: body?.last };
++  const pauses = subscription.pauses ?? [];
++  const reason = refusalOf(pause, pauses, today);
++  if (reason) throw new Refused(reason);
++  subscription.pauses = [...pauses, pause];
++  return subscription.pauses;
++}
++
++const DAY_MS = 86_400_000;
++/** The last day a box can be planned on. Past it a day is not "YYYY-MM-DD" any more. */
++const LAST_BOX_MS = Date.parse("9999-12-31T00:00:00Z");
++
++/** The moment at the start of a day written "YYYY-MM-DD", in milliseconds. */
++const midnight = (day) => Date.parse(`${day}T00:00:00Z`);
++
++/**
++ * The first grid day, from `start` in steps of `everyDays`, that is not inside a pause. A pause's first and last days are inside it.
++ * A grid day inside a pause is passed in one step: the first grid day after the pause's last day.
++ */
++function offPauses(start, everyDays, pauses) {
++  const step = everyDays * DAY_MS;
++  let day = start;
++  for (;;) {
++    const pause = pauses.find(({ first, last }) => midnight(first) <= day && day <= midnight(last));
++    if (!pause) return day;
++    if (!(everyDays >= 1)) throw new Error(`everyDays must be at least 1, got ${everyDays}`);
++    day += (Math.floor((midnight(pause.last) - day) / step) + 1) * step;
++  }
++}
++
++/** Plans the next box: `everyDays` after the last one, or today when it is the first, and on the rhythm past any pause. A roaster sees it from then on. */
+ export function planNextBox(account, today) {
+-  const { everyDays, price } = subscriptionOf(account);
++  const { everyDays, price, pauses = [] } = subscriptionOf(account);
+   const last = boxes.filter((box) => box.account === account).at(-1);
+-  const box = { account, on: last ? addDays(last.on, everyDays) : today, price };
++  const grid = last ? midnight(last.on) + everyDays * DAY_MS : midnight(today);
++  const on = offPauses(grid, everyDays, pauses);
++  if (on > LAST_BOX_MS) throw new Error("no box can be planned after 9999-12-31");
++  const box = { account, on: new Date(on).toISOString().slice(0, 10), price };
+   boxes.push(box);
+   return box;
+ }
+diff --git a/test/pauses.test.js b/test/pauses.test.js
+new file mode 100644
+index 0000000..6d4bf7f
+--- /dev/null
++++ b/test/pauses.test.js
+@@ -0,0 +1,163 @@
++import assert from "node:assert/strict";
++import { beforeEach, test } from "node:test";
++import { invoiceFor } from "../src/invoices.js";
++import { boxes, subscriptions } from "../src/store.js";
++import { Refused, addDays, addPause, planNextBox } from "../src/subscriptions.js";
++
++beforeEach(() => {
++  boxes.length = 0;
++  subscriptions.clear();
++  subscriptions.set("sub_1", { account: "acc_1", everyDays: 14, price: 48, coffees: ["house"] });
++});
++
++const pausesOf = (...pauses) => {
++  subscriptions.get("sub_1").pauses = pauses;
++};
++
++test("the rhythm skips a grid day inside a pause, and returns to the grid after it", () => {
++  planNextBox("acc_1", "2027-01-11");
++  pausesOf({ first: "2027-01-20", last: "2027-01-30" });
++  assert.equal(planNextBox("acc_1", "2027-01-12").on, "2027-02-08");
++  assert.equal(planNextBox("acc_1", "2027-01-12").on, "2027-02-22");
++});
++
++test("a pause that covers the first box moves it to the first grid day after the pause", () => {
++  pausesOf({ first: "2027-01-10", last: "2027-01-20" });
++  assert.equal(planNextBox("acc_1", "2027-01-11").on, "2027-01-25");
++});
++
++test("two pauses are both skipped", () => {
++  planNextBox("acc_1", "2027-01-11");
++  pausesOf({ first: "2027-02-05", last: "2027-02-10" }, { first: "2027-01-20", last: "2027-01-26" });
++  assert.equal(planNextBox("acc_1", "2027-01-12").on, "2027-02-22");
++});
++
++test("a box planned before a pause still goes out", () => {
++  planNextBox("acc_1", "2027-01-11");
++  planNextBox("acc_1", "2027-01-12");
++  pausesOf({ first: "2027-01-20", last: "2027-01-30" });
++  assert.deepEqual(boxes.map(({ on }) => on), ["2027-01-11", "2027-01-25"]);
++  assert.equal(planNextBox("acc_1", "2027-01-12").on, "2027-02-08");
++  assert.deepEqual(invoiceFor("acc_1", "2027-01"), { account: "acc_1", month: "2027-01", boxes: 2, total: 96 });
++});
++
++test("the invoice of a paused month counts only the boxes that go out", () => {
++  planNextBox("acc_1", "2027-01-11");
++  pausesOf({ first: "2027-01-12", last: "2027-01-31" });
++  planNextBox("acc_1", "2027-01-11");
++  planNextBox("acc_1", "2027-01-11");
++  assert.deepEqual(invoiceFor("acc_1", "2027-01"), { account: "acc_1", month: "2027-01", boxes: 1, total: 48 });
++  assert.deepEqual(invoiceFor("acc_1", "2027-02"), { account: "acc_1", month: "2027-02", boxes: 2, total: 96 });
++});
++
++const today = "2027-01-11";
++
++test("a pause is added after the ones already there, and returned", () => {
++  assert.deepEqual(addPause("acc_1", { first: "2027-01-20", last: "2027-01-22" }, today), [{ first: "2027-01-20", last: "2027-01-22" }]);
++  assert.deepEqual(addPause("acc_1", { first: "2027-03-01", last: "2027-03-01" }, today), [
++    { first: "2027-01-20", last: "2027-01-22" },
++    { first: "2027-03-01", last: "2027-03-01" },
++  ]);
++});
++
++test("a pause that runs to 9998-12-31 is accepted, and one to 9999-12-31 is refused", () => {
++  assert.equal(addPause("acc_1", { first: "2027-01-20", last: "9998-12-31" }, today).length, 1);
++  assert.throws(() => addPause("acc_1", { first: "2027-01-20", last: "9999-12-31" }, today), { name: "Refused", message: "a pause can't run past 9998-12-31" });
++  assert.equal(subscriptions.get("sub_1").pauses.length, 1);
++});
++
++test("a pause that starts today is accepted", () => {
++  assert.equal(addPause("acc_1", { first: today, last: "2027-01-12" }, today).length, 1);
++});
++
++test("a pause is refused when a day is not a day", () => {
++  for (const pause of [{ first: "2027-02-30", last: "2027-03-01" }, { first: "11/01/2027", last: "2027-01-12" }, { first: "2027-01-12" }, {}]) {
++    assert.throws(() => addPause("acc_1", pause, today), { name: "Refused", message: "first and last must be days written YYYY-MM-DD" });
++  }
++  assert.equal(subscriptions.get("sub_1").pauses, undefined);
++});
++
++test("a pause is refused when it starts after it ends", () => {
++  assert.throws(() => addPause("acc_1", { first: "2027-01-22", last: "2027-01-20" }, today), { name: "Refused", message: "first is after last" });
++});
++
++test("a pause is refused when it starts before today", () => {
++  assert.throws(() => addPause("acc_1", { first: "2027-01-10", last: "2027-01-20" }, today), Refused);
++});
++
++test("a pause is refused when it shares a day with one already there, both ends counted", () => {
++  addPause("acc_1", { first: "2027-01-20", last: "2027-01-22" }, today);
++  assert.throws(() => addPause("acc_1", { first: "2027-01-22", last: "2027-01-25" }, today), Refused);
++  assert.throws(() => addPause("acc_1", { first: "2027-01-15", last: "2027-01-20" }, today), Refused);
++  assert.throws(() => addPause("acc_1", { first: "2027-01-21", last: "2027-01-21" }, today), Refused);
++});
++
++test("a window that touches an existing pause without sharing a day is accepted", () => {
++  addPause("acc_1", { first: "2027-01-20", last: "2027-01-22" }, today);
++  assert.equal(addPause("acc_1", { first: "2027-01-23", last: "2027-01-25" }, today).length, 2);
++  assert.equal(addPause("acc_1", { first: "2027-01-14", last: "2027-01-19" }, today).length, 3);
++});
++
++test("a pause of an account with no subscription is refused as unknown, not as a bad day", () => {
++  assert.throws(() => addPause("acc_9", { first: "2027-01-20", last: "2027-01-22" }, today), { message: "acc_9 has no subscription" });
++});
++
++/** The day-by-day rule, one grid day at a time, which planNextBox must agree with. */
++function dayByDay(start, everyDays, pauses) {
++  let day = start;
++  while (pauses.some(({ first, last }) => first <= day && day <= last)) day = addDays(day, everyDays);
++  return day;
++}
++
++test("a pause that covers many grid days gives the same day as the day-by-day rule", () => {
++  const cases = [
++    { everyDays: 1, pauses: [{ first: "2027-01-12", last: "2027-12-31" }] },
++    { everyDays: 3, pauses: [{ first: "2027-01-12", last: "2027-02-08" }, { first: "2027-02-10", last: "2027-03-01" }] },
++    { everyDays: 7, pauses: [{ first: "2027-01-11", last: "2027-12-31" }] },
++    { everyDays: 14, pauses: [{ first: "2027-01-20", last: "2027-01-30" }, { first: "2027-01-31", last: "2027-02-03" }] },
++  ];
++  for (const { everyDays, pauses } of cases) {
++    boxes.length = 0;
++    subscriptions.get("sub_1").everyDays = everyDays;
++    pausesOf();
++    planNextBox("acc_1", today);
++    pausesOf(...pauses);
++    assert.equal(planNextBox("acc_1", today).on, dayByDay(addDays(today, everyDays), everyDays, pauses), `everyDays ${everyDays}`);
++  }
++});
++
++test("a pause to 2027-12-31 with a day rhythm of one gives 2028-01-01, and of seven gives 2028-01-03", () => {
++  subscriptions.get("sub_1").everyDays = 1;
++  planNextBox("acc_1", today);
++  addPause("acc_1", { first: "2027-01-12", last: "2027-12-31" }, today);
++  assert.equal(planNextBox("acc_1", "2027-01-12").on, "2028-01-01");
++
++  boxes.length = 0;
++  subscriptions.get("sub_1").everyDays = 7;
++  subscriptions.get("sub_1").pauses = [];
++  planNextBox("acc_1", today);
++  addPause("acc_1", { first: "2027-01-12", last: "2027-12-31" }, today);
++  assert.equal(planNextBox("acc_1", "2027-01-12").on, "2028-01-03");
++});
++
++test("a pause to 9998-12-31 with a day rhythm of one gives 9999-01-01", () => {
++  subscriptions.get("sub_1").everyDays = 1;
++  planNextBox("acc_1", today);
++  addPause("acc_1", { first: "2027-01-12", last: "9998-12-31" }, today);
++  assert.equal(planNextBox("acc_1", "2027-01-12").on, "9999-01-01");
++});
++
++test("a box past 9999-12-31 is refused, and 9999-12-31 itself can still be planned", () => {
++  boxes.push({ account: "acc_1", on: "9999-12-17", price: 48 });
++  assert.equal(planNextBox("acc_1", today).on, "9999-12-31");
++  assert.throws(() => planNextBox("acc_1", today), { message: "no box can be planned after 9999-12-31" });
++  assert.equal(boxes.length, 2);
++});
++
++test("a stored pause that runs to 9999-12-31 stops the planning at the guard, and plans nothing past the year", () => {
++  subscriptions.get("sub_1").everyDays = 1;
++  planNextBox("acc_1", today);
++  pausesOf({ first: "2027-01-12", last: "9999-12-31" });
++  assert.throws(() => planNextBox("acc_1", "2027-01-12"), { message: "no box can be planned after 9999-12-31" });
++  assert.deepEqual(boxes.map(({ on }) => on), ["2027-01-11"]);
++});
+diff --git a/test/server.test.js b/test/server.test.js
+new file mode 100644
+index 0000000..10d8893
+--- /dev/null
++++ b/test/server.test.js
+@@ -0,0 +1,93 @@
++import assert from "node:assert/strict";
++import { after, before, beforeEach, test } from "node:test";
++import { server } from "../src/server.js";
++import { boxes, subscriptions } from "../src/store.js";
++import { addDays } from "../src/subscriptions.js";
++
++let base;
++
++before(async () => {
++  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
++  base = `http://127.0.0.1:${server.address().port}`;
++});
++
++after(() => new Promise((resolve) => server.close(resolve)));
++
++beforeEach(() => {
++  boxes.length = 0;
++  subscriptions.clear();
++  subscriptions.set("sub_1", { account: "acc_1", everyDays: 14, price: 48, coffees: ["house"] });
++});
++
++const today = new Date().toISOString().slice(0, 10);
++const day = (offset) => addDays(today, offset);
++
++async function call(method, path, body) {
++  const response = await fetch(base + path, { method, body, headers: { "Content-Type": "application/json" } });
++  return { status: response.status, body: await response.json() };
++}
++
++const pause = (first, last) => call("POST", "/accounts/acc_1/pauses", JSON.stringify({ first, last }));
++
++test("a valid pause is added, and the answer lists the pauses of the subscription", async () => {
++  assert.deepEqual(await pause(day(5), day(9)), { status: 200, body: { pauses: [{ first: day(5), last: day(9) }] } });
++  assert.deepEqual(await pause(day(20), day(20)), { status: 200, body: { pauses: [{ first: day(5), last: day(9) }, { first: day(20), last: day(20) }] } });
++});
++
++test("the subscription lists no pauses when there are none, and the pauses once there are some", async () => {
++  const initial = await call("GET", "/accounts/acc_1/subscription");
++  assert.deepEqual(initial, { status: 200, body: { account: "acc_1", everyDays: 14, price: 48, coffees: ["house"], pauses: [] } });
++
++  await pause(day(5), day(9));
++  const later = await call("GET", "/accounts/acc_1/subscription");
++  assert.deepEqual(later.body.pauses, [{ first: day(5), last: day(9) }]);
++  assert.equal(later.body.everyDays, 14);
++});
++
++test("a refused pause answers 422 with the reason, and adds nothing", async () => {
++  assert.deepEqual(await pause(day(-1), day(3)), { status: 422, body: { error: `first is before today, ${today}` } });
++  assert.deepEqual(await pause(day(5), day(2)), { status: 422, body: { error: "first is after last" } });
++  assert.deepEqual(await pause("2027-02-30", "2027-03-01"), { status: 422, body: { error: "first and last must be days written YYYY-MM-DD" } });
++  assert.deepEqual(await pause("11/01/2027", day(3)), { status: 422, body: { error: "first and last must be days written YYYY-MM-DD" } });
++
++  await pause(day(5), day(9));
++  assert.deepEqual(await pause(day(9), day(12)), { status: 422, body: { error: `the days are already paused, from ${day(5)} to ${day(9)}` } });
++
++  assert.deepEqual((await call("GET", "/accounts/acc_1/subscription")).body.pauses, [{ first: day(5), last: day(9) }]);
++});
++
++test("a window that touches a pause without sharing a day is accepted", async () => {
++  await pause(day(5), day(9));
++  assert.equal((await pause(day(10), day(12))).status, 200);
++});
++
++test("a pause that runs past 9998-12-31 answers 422, and one that ends on 9998-12-31 answers 200", async () => {
++  assert.deepEqual(await pause(day(5), "9999-12-31"), { status: 422, body: { error: "a pause can't run past 9998-12-31" } });
++  assert.equal((await pause(day(5), "9998-12-31")).status, 200);
++});
++
++test("an account with no subscription answers 404, as before", async () => {
++  assert.deepEqual(await call("POST", "/accounts/acc_9/pauses", JSON.stringify({ first: day(5), last: day(9) })), {
++    status: 404,
++    body: { error: "acc_9 has no subscription" },
++  });
++});
++
++test("a body that is not JSON, or is empty, answers 400 with the error", async () => {
++  for (const text of ["not json", ""]) {
++    assert.deepEqual(await call("POST", "/accounts/acc_1/pauses", text), { status: 400, body: { error: "the body must be JSON" } });
++  }
++  assert.equal(subscriptions.get("sub_1").pauses, undefined);
++});
++
++test("a body larger than 64 KB answers 413 with the error", async () => {
++  const large = JSON.stringify({ first: day(5), last: day(9), note: "x".repeat(70 * 1024) });
++  assert.deepEqual(await call("POST", "/accounts/acc_1/pauses", large), { status: 413, body: { error: "the body is too large" } });
++  assert.equal(subscriptions.get("sub_1").pauses, undefined);
++});
++
++test("the other routes answer as before, and a POST to a GET route is still no such route", async () => {
++  assert.deepEqual(await call("POST", "/accounts/acc_1/boxes", "{}"), { status: 404, body: { error: "no such route" } });
++  assert.deepEqual(await call("GET", "/accounts/acc_1/pauses"), { status: 404, body: { error: "no such route" } });
++  assert.deepEqual(await call("GET", "/accounts/acc_9/subscription"), { status: 404, body: { error: "acc_9 has no subscription" } });
++});

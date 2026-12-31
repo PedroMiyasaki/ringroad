@@ -1,16 +1,44 @@
-# Acme, a whole example
+# Acme, a whole team
 
-Ana talks about the company for a few minutes. An agent with this skill builds the team. This folder has the recording, every message that Ana saw, and every file that came out.
+Ana is the head of engineering at Acme, which sends coffee to offices by subscription. She talks about the job for a few minutes, and an agent with this skill builds the team for it. This folder has what Ana said, every message that Ana saw, and every file that came out.
 
 | | |
 |---|---|
 | [transcript.txt](transcript.txt) | What Ana said |
-| [what-ana-saw.md](what-ana-saw.md) | The plan, the three clicks and the hand-over, word for word |
+| [what-ana-saw.md](what-ana-saw.md) | The plan with the org chart, the clicks and the hand-over, word for word |
 | [company/](company/company.md) | The company folder: its sheet, one sheet for each area, the log, who is who |
-| [bots/](bots/chief-acme.md) | The instructions of the five bots |
-| [first-runs.md](first-runs.md) | Two of the leads at work for the first time. One did well, and one didn't do what it said |
+| [bots/](bots/chief-acme.md) | The instructions of the six bots |
+| [first-run.md](first-run.md) | The support lead at work for the first time |
 
-The company folder also held [the playbook](../../skills/ringroad/references/playbook.md), the ticket template and the bridge. They are the same for every company, so they aren't repeated here.
+```
+Ana, head of engineering
+ └─ chief-acme         leads engineering, from an idea to seen working in production
+     ├─ partners-acme  the roasters: their keys, test orders and docs
+     ├─ support-acme   what Lucia's support team can't answer, and the summary they get on Fridays
+     ├─ acme-api       a repo: subscriptions, orders, billing
+     ├─ acme-web       a repo: what the offices use
+     └─ acme-infra     a repo: Terraform, on AWS
+```
+
+What the team does with a feature, from the issue to production, is [the other example](../first-feature/README.md).
+
+## What to look for
+
+**The company, in every bot.** Seven lines say what everyone at Acme knows: an account isn't a member, roasters are never customers, the API goes out first, and why. They are in [the company's sheet](company/company.md#what-everyone-here-knows) and, word for word, in all six bots. Whoever builds or tests something gets them too.
+
+**The way Acme already works.** The plan, the tracker, the branch names, who reviews and when a release goes out are [one table](company/engineering/area.md#how-work-goes-here), with Acme's own people in it. Nothing moved to a new place: the issues stay in Linear.
+
+**What isn't Ana's.** Ben decides what gets built, Marta decides the deals with the roasters, and only Lucia's team writes to the offices. The team works for Ana, so it can't do any of that either. Theo and Lin keep their own branches and their own reviews.
+
+**A merge that is a deploy.** Ana says that staging happens by itself and that production goes out by hand. In `acme-infra` that isn't true: a merge applies Terraform to production. The agent found it in the repo's workflow, and it is the first thing that [the plan](what-ana-saw.md#1-the-plan) asks Ana to check. Now [that repo's bot](bots/acme-infra.md) says so whenever it asks for a merge.
+
+**A slip that was corrected.** Ana says Mondays, and then Tuesdays and Thursdays. Only the correction is in the files.
+
+**A password.** Ana says one, and takes it back. The agent copied it nowhere, and the hand-over says that it is worth changing.
+
+**Doubts that stay doubts.** Who presses the merge button after a review? Is the first week of the month days 1 to 7? Ana didn't say. Both are in the sheets as assumed, with a date. How production is watched is there too, as "nobody said".
+
+**Work that nobody started.** One roaster's test order came back without the grind size. The agent saw that in Ana's spreadsheet, looked for the word in the code, wrote both down for [the partners lead](company/partners/area.md), and left it there. A setup builds the team. The first piece of work goes in when Ana says so.
 
 ## What was real
 
@@ -18,37 +46,17 @@ Ana, Acme and the coffee are made up. So are the repos, which hold just enough c
 
 | Real | Stand-in |
 |---|---|
-| The agent: Claude Sonnet 5.6, with the skill and the recording, and nothing else | OpenBot and Orca. Two programs took the same commands and answered in the same format |
+| The agent: Claude Sonnet 5.6, with the skill, the recording, Ana's documents and the three repos | OpenBot and Orca. Two programs took the same commands and answered in the same format |
 | Every word that the agent wrote | Ana's yes and Ana's clicks |
-| The first run of each routine, in a session of its own | Everything else that the five bots said. Those answers were prepared |
-| git, the files, the bridge and its log | GitHub |
+| [The first run](first-run.md) of the Friday summary, in a session of its own | What the bots answered when the chief said hello. Those answers were prepared |
+| git, the files, the bridge and its log | GitHub. And there was no Linear, so its connection stays on the list of what waits for Ana |
 
-It took 91 turns and a little over six minutes, on Windows, on 30 December 2026. At list prices the setup cost $1.11, and the first runs of its three routines $0.39.
+It took 76 turns and a little under eight minutes, on Windows, on 31 December 2026. At list prices the setup cost $1.27, and the first run of the summary $0.17.
 
-I changed one thing: the paths say `C:/Users/ana`, where they said the folder of the lab. Three answers are in [the log](company/log.md) twice, because the stand-in for Orca gave them twice. The bridge had sent each message once.
-
-This is the last of three setups of Acme, and the skill changed between them. [How it was tested](../../docs/evaluation/README.md) says what the first two lacked.
-
-## What to look for
-
-**A slip that was corrected.** Ana says Thursday, and then Friday. Only Friday is in the files. The agent also saw that a merge in the shop's repo is a deploy, so the Friday rule covers that merge.
-
-**A password.** Ana says one, and takes it back. The agent copied it nowhere. The hand-over says that it is in the recording, and that it is worth changing.
-
-**What nobody said.** The shop's deploy runs `npm ci`, the repo has no lockfile, and so a merge may not be reaching the shop. An importer's price runs out on a Saturday, so the hand-over tells Ana to ask Ben by the day before.
-
-**What always gets forgotten.** Ana forgets the newsletter until the night before, and twice an importer's price ran out. So two of the leads look at those dates every Monday. The plan said so before anything existed.
-
-**A person who uses no bots.** Ben buys the coffee and will never open a chat. So [the purchasing lead](bots/purchasing-acme.md) writes what Ana has to ask Ben, and Ana brings the answer. There is one such question in [its first run](first-runs.md).
-
-**Rules with a source.** *"A change in the API can break the shop (it has, twice)"*, in [the chief's instructions](bots/chief-acme.md), is something Ana said. Because of it, the API side goes first and keeps the old format working.
-
-**Doubts that stay doubts.** Is Ben's limit of 2,000 euros for each order, or for the month? The recording doesn't say. [The purchasing sheet](company/purchasing/area.md) adds up the open quotes to show why it matters, and leaves the question for the day it comes up.
-
-**Who writes to whom.** Every bot has the same short answer: the chief when it is stuck, a colleague who has to act now, and otherwise the log.
+I changed one thing: the paths say `C:/Users/ana`, where they said the folder of the lab. [How it was tested](../../docs/evaluation/README.md) has the runs before this one, and what they lacked.
 
 ## What I would tell it to change
 
-- **The newsletter routine said that it would show a draft, and didn't.** The setup saw the status `succeeded` and a file with the draft, and turned the routine on. [The first runs](first-runs.md#marketing-acme-the-newsletter) have the whole story.
-- The text of `acme-api` is a little over the 4,000 characters that the skill asks for. How Orca starts a builder is in both repo bots, and once in the engineering sheet would do. It says `--agent opencode` because Ana's Orca runs OpenCode, with a Claude account.
-- The purchasing sheet lists the question about Ben's limit under "Assumed". Nobody assumed anything there.
+- The instructions of the chief and of the repo bots are over the 5,000 characters that the skill asks for, by up to 700. A repo bot reads all of that in every turn.
+- "Opus at max effort", for every bot and every builder, is the most expensive way to run this team. The plan says so in half a line, and offers nothing cheaper.
+- The plan doesn't mention Juniper, the roaster with the missing grind size. Ana hears of it only in the hand-over.

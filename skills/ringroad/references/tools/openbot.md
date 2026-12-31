@@ -14,7 +14,7 @@ OpenBot's own tools do all of it. Find them with `openbot.tool_search`, load the
 |---|---|
 | `list_agents` | Is somebody already doing this company's job? Is a name taken? What do the person's bot names look like? |
 | `list_sections` | Is there a section to reuse? Lowercase or capitals? |
-| `read_agent` with no id | Your own access. A new agent is born with yours |
+| `read_agent` with no id | Your own access, and under `mcpServers` the apps that are connected, such as the company's tracker. A new agent is born with your access |
 | `list_models` | Which providers are connected, and which models each lists. If the one you need isn't there, it says where the person connects it |
 
 If the person has a skill or written rules of their own for making bots, those win on names, tone and descriptions.
@@ -24,7 +24,7 @@ If the person has a skill or written rules of their own for making bots, those w
 On one card, with `openbot.ask_ui`. The whole plan goes in `preview`, which shows Markdown. A card with only the names would get a yes to names:
 
 ```json
-{"block": {"type": "confirm", "title": "Acme: build this team of five?",
+{"block": {"type": "confirm", "title": "Your team at Acme: build these five?",
   "preview": "<the whole plan, like the one in SKILL.md>",
   "fields": [
     {"label": "pstack, which isn't here yet", "value": "The playbooks the engineering bots work with. I'd download it from github.com/cursor/plugins into a folder of yours."}],
@@ -63,9 +63,9 @@ The first message to the chief, in the person's language:
 
 > Hi chief-acme. You lead engineering at Acme. Your instructions are ready in `<company folder>/setup/chief-acme.md`: copy that file, as it is, to `AGENTS.md` at the root of your workspace. Then read it, `<company folder>/company.md` and `<company folder>/engineering/area.md`.
 >
-> After that, introduce yourself to Ana in three or four lines: who you are here, what you already know about Acme, and the one thing you need first. Then call `openbot.show_setting` with `agent.local-scripts`, and tell Ana in one sentence that this switch lets your repo bots reach you when they are stuck or need a decision. Don't start any other work yet.
+> After that, introduce yourself to Ana in three or four lines: who you are here, what you already know about Acme and how work goes there, and the one thing you need first. Then call `openbot.show_setting` with `agent.local-scripts`, and tell Ana in one sentence that this switch lets your repo bots reach you when they are stuck or need a decision. Don't start any other work yet.
 
-The chief has to make that call itself: `show_setting` opens the settings of whoever calls it. An area lead gets the same first paragraph with its own name, file and area, and then introduces itself: what it leads, what is open in its area now, and which of those it would prepare first.
+The chief has to make that call itself: `show_setting` opens the settings of whoever calls it. An area lead gets the same first paragraph with its own name, file and area, and then introduces itself: what it leads, what comes back there and when, and what it would prepare first.
 
 **After they exist:**
 
@@ -111,7 +111,7 @@ If the script fails, OpenBot wakes the bot with the error, so a broken sweep can
 ## What only the person can switch
 
 - **Local scripts,** for the chief only: the chief's settings, Permissions. It is `"wake": "app"` in `team.json`. Say what it opens, in plain words: programs on this computer can then send this agent messages, answer its ordinary approval cards and change its settings. Cards that only the owner may answer stay with the owner. It accepts 30 messages an hour unless changed.
-- **Apps.** A new connector starts on for every agent. In Marketplace, Apps, the person ticks which bots get each one.
+- **Apps,** the company's tracker among them. In Marketplace, Apps, the person connects each one, and ticks which bots get it: a new connector starts on for every agent, also those of another company. The chief needs the tracker. A lead needs the app where its area lives. Until it is connected, the person pastes what matters, and the bot's text says so.
 - **Access,** when `check` says that the chief can't reach the coding tool.
 - **A webhook's secret,** when the coding tool is on another computer. `create_webhook_routine` works only in a turn that a person's message started, and the person makes the secret in that routine's editor.
 

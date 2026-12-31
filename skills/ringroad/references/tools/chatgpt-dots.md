@@ -25,7 +25,7 @@ In the chat, as a message.
 
 1. Write `<engineering>/chief.md` and each `<area>/lead.md` in the company folder, from the templates.
 2. The dot's custom instructions get one rule, which the person can give it in the chat: *For anything about Acme, read `<company folder>/engineering/chief.md` first, and work by it. It can change, so read it each time.*
-3. For each area, the dot starts a thread named `<area>-<company>`, with this message: *You lead marketing at Acme. Read `<company folder>/marketing/lead.md` and work by it, now and every time you are called again.*
+3. For each area, the dot starts a thread named `<area>-<company>`, with this message: *You lead support at Acme. Read `<company folder>/support/lead.md` and work by it, now and every time you are called again.*
 
 ## The phrases for their texts
 

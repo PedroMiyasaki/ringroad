@@ -30,7 +30,7 @@ Everything below is from December 2026, on Windows 11.
 
 ## Installing it
 
-Tried on 2026-12-30, from the public address. All 48 files arrived, the same as here. Each was in an empty home folder, except OpenBot's, which was already in use.
+Tried on 2026-12-30, with version 0.1.0 from the public address. All 48 of its files arrived, unchanged. Each was in an empty home folder, except OpenBot's, which was already in use.
 
 | Way | |
 |---|---|

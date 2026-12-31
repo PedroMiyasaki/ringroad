@@ -118,9 +118,9 @@ function exit(x, y, words, t, side) {
 function heroParts(t) {
   const [outer, inner] = [ring(121, 83, 1159, 361), ring(139, 101, 1141, 343)];
   return [
-    exit(300, 92, "marketing", t, "top"),
-    exit(760, 92, "purchasing", t, "top"),
-    exit(980, 352, "support", t, "bottom"),
+    exit(300, 92, "support", t, "top"),
+    exit(760, 92, "partners", t, "top"),
+    exit(980, 352, "hiring", t, "bottom"),
     exit(520, 352, "finance", t, "bottom"),
     road(ring(130, 92, 1150, 352), t, 38),
     car(outer, { stroke: t.car, seconds: 26 }),
@@ -137,8 +137,8 @@ const hero = (t) => picture(1280, 444, "ringroad", heroParts(t));
 const social = (t) => picture(1280, 640, "ringroad", [
   `<rect width="1280" height="640" fill="${t.page}"/>`,
   `<g transform="translate(96 62) scale(.85)">${heroParts(t).join("")}</g>`,
-  text(640, 512, "Tell your agent about a company.", { size: 36, weight: 700, fill: t.ink }),
-  text(640, 560, "It builds the team of bots that runs the work around the code.", { size: 30, fill: t.soft }),
+  text(640, 512, "An org chart of AI agents for the company you work at.", { size: 38, weight: 700, fill: t.ink }),
+  text(640, 562, "They start out knowing it, and how good teams build with agents.", { size: 29, fill: t.soft }),
 ]);
 
 /** The o of the name: the ring, one exit, and the loop inside. */
@@ -160,26 +160,24 @@ function loops(t) {
   ].join("");
   const [cx, cy, r] = [600, 224, 128];
   const inner = `M${cx} ${cy - r}A${r} ${r} 0 1 1 ${cx - 0.01} ${cy - r}Z`;
-  return picture(1200, 610, "The inner loop, build, verify and fix inside one repo, touches the outer loop at the repo bot. The outer loop goes from a signal to triage, ticket, review, merge, deploy and seen working, and has an exit for each business area.", [
-    exit(880, 476, "marketing", t, "bottom"),
-    exit(680, 476, "purchasing", t, "bottom"),
-    exit(480, 476, "support", t, "bottom"),
+  return picture(1200, 610, "The outer loop goes through plan, design, test, deploy and maintain, and back to plan. The inner loop, where the code is built, touches it at the repo bot: write, verify, fix. The outer loop has an exit for each business area.", [
+    exit(820, 476, "support", t, "bottom"),
+    exit(620, 476, "partners", t, "bottom"),
+    exit(420, 476, "hiring", t, "bottom"),
     road(outer, t, 30),
     car(ring(83, 89, 1117, 483), { stroke: t.car, seconds: 30, start: 4 }),
     car(ring(83, 89, 1117, 483), { stroke: t.bot, seconds: 30, start: 19 }),
     ...[[430, 96, 0], [770, 96, 0], [1009, 122, 28], [600, 476, 180], [191, 450, 208], [191, 122, -28]].map(([x, y, degrees]) => chevron(x, y, degrees, t.soft)),
     path(inner, { stroke: t.road, width: 22 }),
     car(inner, { stroke: t.bot, seconds: 7, width: 6 }),
-    stop(330, 476, "signal", "an area, a customer, production", t.bot, { dy: -58 }),
-    stop(90, 286, "triage", "the chief", t.bot, { anchor: "start", dx: 32, dy: -1 }),
-    stop(300, 96, "ticket", "the chief", t.bot, { dy: 48 }),
-    stop(900, 96, "review", "you", t.person, { dy: 48 }),
-    stop(1102, 232, "merge", "you", t.person, { anchor: "end", dx: -34, dy: 2 }),
-    stop(1102, 340, "deploy", "you", t.person, { anchor: "end", dx: -34, dy: 2 }),
-    stop(900, 476, "seen working", "the repo bot", t.bot, { dy: -58 }),
-    text(cx, cy - 8, "inner loop", { size: 25, weight: 700, fill: t.ink }),
-    text(cx, cy + 18, "pstack", { size: 18, fill: t.soft }),
-    text(cx + r + 22, cy + 6, "build", { size: 18, fill: t.ink, anchor: "start", weight: 600 }),
+    stop(90, 286, "plan", "you, and whoever decides", t.person, { anchor: "start", dx: 32, dy: -1 }),
+    stop(300, 96, "design", "the chief", t.bot, { dy: 48 }),
+    stop(900, 96, "test", "the verifier, your reviewers", t.bot, { dy: 48 }),
+    stop(1110, 286, "deploy", "you", t.person, { anchor: "end", dx: -32, dy: -1 }),
+    stop(900, 476, "maintain", "the repo bot, the leads", t.bot, { dy: -58 }),
+    text(cx, cy - 8, "build", { size: 25, weight: 700, fill: t.ink }),
+    text(cx, cy + 18, "inner loop, pstack", { size: 17, fill: t.soft }),
+    text(cx + r + 22, cy + 6, "write", { size: 18, fill: t.ink, anchor: "start", weight: 600 }),
     text(cx, cy + r + 32, "verify", { size: 18, fill: t.ink, weight: 600 }),
     text(cx - r - 22, cy + 6, "fix", { size: 18, fill: t.ink, anchor: "end", weight: 600 }),
     text(cx, 424, "outer loop", { size: 25, weight: 700, fill: t.ink }),
@@ -187,6 +185,35 @@ function loops(t) {
     sign(cx, 78, "repo bot", t),
     text(cx - 76, 62, "context goes in", { size: 17, fill: t.soft, anchor: "end", style: "italic" }),
     text(cx + 76, 62, "evidence comes out", { size: 17, fill: t.soft, anchor: "start", style: "italic" }),
+  ]);
+}
+
+/** The org chart, drawn as roads, and what every bot on it is born with. */
+function org(t) {
+  const team = [
+    [150, "partners", "an area you look after"], [360, "support", "an area you look after"],
+    [670, "acme-api", "a repo"], [860, "acme-web", "a repo"], [1050, "acme-infra", "a repo"],
+  ];
+  const ways = team.map(([x]) => { const s = x < 600 ? -1 : 1; return `M600 70V218Q600 240 ${600 + 22 * s} 240H${x - 22 * s}Q${x} 240 ${x} 262V300`; });
+  const plate = (x, wide, title, lines) => [
+    `<rect x="${x}" y="428" width="${wide}" height="142" rx="14" fill="${t.panel}" stroke="${t.line}" stroke-width="1.5"/>`,
+    text(x + 26, 462, title, { size: 20, weight: 700, fill: t.ink, anchor: "start" }),
+    ...lines.map((words, i) => text(x + 26, 492 + i * 26, words, { size: 17, fill: t.soft, anchor: "start" })),
+  ].join("");
+  return picture(1200, 600, "An org chart. You are at the top, with your job at the company. Under you a chief, who leads engineering. Under the chief one lead for each area you look after, here partners and support, and one bot for each repo, here acme-api, acme-web and acme-infra. Every one of them is born with two things: what your company knows, and how good teams work with agents.", [
+    ...ways.map((d) => path(d, { stroke: t.road, width: 26, cap: "butt" })),
+    ...ways.map((d) => path(d, { stroke: t.mark, width: 2, dash: "13 13", cap: "butt" })),
+    ...ways.map((d, i) => car(d, { stroke: i < 2 ? t.car : t.bot, seconds: 11 + i, start: i * 3.1, width: 7 })),
+    sign(600, 34, "you", t, { size: 22, fill: t.person, ink: t.page }),
+    text(652, 58, "what your job there lets you decide", { size: 17, fill: t.soft, anchor: "start" }),
+    sign(600, 136, "chief", t, { size: 22 }),
+    text(662, 160, "leads engineering, from an idea to seen working", { size: 17, fill: t.soft, anchor: "start" }),
+    ...team.map(([x, words, note]) => sign(x, 300, words, t) + text(x, 360, note, { size: 16, fill: t.soft })),
+    path("M60 394H1140", { stroke: t.line, width: 1.5, dash: "2 8" }),
+    `<rect x="484" y="380" width="232" height="28" fill="${t.page}"/>`,
+    text(600, 400, "each one is born with", { size: 18, fill: t.ink, weight: 600 }),
+    plate(60, 530, "what your company knows", ["An account is a company, a member is a person in it.", "The API goes out first, and the old web keeps working.", "Nothing goes live in the first week of the month."]),
+    plate(610, 530, "how good teams work with agents", ["Every stage leaves something the next one can read.", "Whoever builds doesn’t approve. Proof, not promises.", "Work comes down, and little goes up."]),
   ]);
 }
 
@@ -223,7 +250,7 @@ function quiet(t) {
   ]);
 }
 
-for (const [file, draw] of Object.entries({ hero, loops, quiet })) {
+for (const [file, draw] of Object.entries({ hero, org, loops, quiet })) {
   for (const [theme, colours] of Object.entries(THEMES)) writeFileSync(join(OUT, `${file}-${theme}.svg`), draw(colours));
 }
 for (const [file, draw] of Object.entries({ social, icon })) writeFileSync(join(OUT, `${file}.svg`), draw(THEMES.dark));

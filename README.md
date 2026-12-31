@@ -5,11 +5,11 @@
   </picture>
 </p>
 
-<h3 align="center">Describe your company once. Get a team of AI bots that works on it.</h3>
+<h3 align="center">An org chart of AI agents for the company you work at.</h3>
 
 <p align="center">
-  One chief for engineering, one lead for each business area, one bot for each repo.<br>
-  You get finished work with its proof, and no status reports.
+  Describe your job there once: what you answer for, how work goes from an idea to production,<br>
+  what everybody has to know. Your agent builds the team for it, and the team starts out knowing it.
 </p>
 
 <p align="center">
@@ -19,46 +19,90 @@
 
 <p align="center">
   <a href="#install">Install</a> ·
-  <a href="#how-it-works">How it works</a> ·
-  <a href="#pick-your-two-tools">Tools</a> ·
-  <a href="examples/acme/README.md">A whole example</a> ·
+  <a href="#what-you-describe-and-what-you-get">What you get</a> ·
+  <a href="#from-an-idea-to-production">The cycle</a> ·
+  <a href="examples/acme/README.md">A whole team</a> ·
   <a href="docs/README.md">Docs</a>
 </p>
 
 <br>
 
-If you work with several coding agents, you are probably the one who carries things between them: what the other one changed, what was decided last week, that the newsletter goes out tomorrow. ringroad sets up a team of bots that does the carrying. The decisions stay with you.
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/org-dark.svg">
+    <img alt="An org chart. You are at the top, with your job at the company. Under you a chief, who leads engineering. Under the chief one lead for each area you look after, here partners and support, and one bot for each repo, here acme-api, acme-web and acme-infra. Every one of them is born with two things: what your company knows, and how good teams work with agents." src="assets/org-light.svg" width="820">
+  </picture>
+</p>
 
-You talk for a few minutes, the way you would to somebody who starts tomorrow:
+An agent that joins your company can code and knows nothing about you. It doesn't know what you answer for, who has to say yes, or what went wrong last March. So you explain it again in every chat, and you carry what one agent did to the next one.
 
-> *"We roast coffee and we sell it online […]. The API I deploy by hand, I run a script, and I like it that way […]. What can't wait is that some orders arrive twice. […] I always forget the newsletter until the night before […]. Ben buys the green coffee from four importers […]."*
+ringroad does with agents what a good company does with people. Everyone gets a place in the org chart, what the company knows, and a way to work.
 
-From that recording, an agent with this skill built this team in a little over six minutes:
+## What you describe, and what you get
+
+You talk for five to ten minutes, as you would to a good colleague who starts on Monday:
+
+> *"I'm the head of engineering, and I report to Marta, who's the CEO. What's mine is the code, that it works, and how we build it. What we build isn't only my call. […] Everything lives in Linear […]. Staging happens by itself when it's merged. Production doesn't. I cut the release by hand […] and never in the first week of the month, because that's when the invoices go out. […] Then there are two things I look after that aren't code. […] Roasters are partners, never customers […]."*
+
+| You say | The team gets |
+|---|---|
+| Your job, and what isn't yours | A chief and leads with your authority, and not a bit more |
+| How work goes from an idea to production: who decides, the tracker, reviews, releases | The same way, stage by stage, with your people's names in it |
+| What else you look after | One lead for each of those areas |
+| The repos | One bot for each, that owns it and never writes the code itself |
+| What everyone there knows: words, rules, decisions, what went wrong once | The same lines in every bot's instructions, and in front of every agent that builds or tests |
+| How you like to work | How they talk to you, and when they don't |
+
+That is Ana, from [the example](examples/acme/README.md), and this is the team that came out:
 
 ```
-Ana
- └─ chief-acme           leads engineering, with pstack
-     ├─ marketing-acme   newsletter, Instagram
-     ├─ purchasing-acme  green coffee, quotes
-     ├─ acme-api         owns the API's repo
-     └─ acme-web         owns the shop's repo
+Ana, head of engineering
+ └─ chief-acme         leads engineering, from an idea to seen working in production
+     ├─ partners-acme  the roasters: their keys, test orders and docs
+     ├─ support-acme   what the support team can't answer, and the summary they get on Fridays
+     ├─ acme-api       a repo: subscriptions, orders, billing
+     ├─ acme-web       a repo: what the offices use
+     └─ acme-infra     a repo: Terraform, on AWS
 ```
 
-The lines show who hands out work. Nobody reports along them, and Ana talks to any of the five directly. *pstack* is [a public set of engineering playbooks](https://github.com/cursor/plugins/tree/main/pstack) for agents, by Lauren Tan.
+All six carry the same seven lines about Acme, word for word. And the first thing that the plan asked Ana to check was something the recording didn't have: in one of the repos, a merge goes straight to production.
 
-That was a lab run. Ana and Acme are made up, and two small programs stood in for the apps. The agent is real, and so is every word it wrote: all of it is in [`examples/acme`](examples/acme/README.md). It also noticed two things that nobody had told it. The shop's deploy runs `npm ci`, and the repo has no lockfile. The price for 120 kilos of coffee runs out on a Saturday.
+They start out with a second thing too, which is how good engineering teams work with agents: [proof with every result, a verifier that didn't write the code, one owner for each repo, small changes, few messages](docs/ideas/practices.md). Each of these comes from somebody who found it out, and the page says who. The bots that do engineering follow [pstack](docs/ideas/pstack.md), Lauren Tan's playbooks for building software with agents.
 
-## What you need
+## From an idea to production
 
-ringroad isn't an app. It is a skill: instructions and templates that your agent follows, and one small script. The bots live in tools that you may already have, and you need one of each kind:
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/loops-dark.svg">
+    <img alt="The outer loop goes through plan, design, test, deploy and maintain, and back to plan. The inner loop, where the code is built, touches it at the repo bot: write, verify, fix. The outer loop has an exit for each business area." src="assets/loops-light.svg" width="820">
+  </picture>
+</p>
 
-- **A tool where bots have chats that stay,** such as [OpenBot](https://openbot.run), [Grok Bot](https://docs.grok.com/grok-bot/overview), [ChatGPT dots](https://learn.chatgpt.com/docs/dots) or [Claude Duet](https://support.claude.com/en/articles/17631495-get-started-with-claude-duet).
-- **A tool where agents work on code,** such as [Orca](https://orca.dev), [Claude Code](https://code.claude.com/docs), [Codex](https://learn.chatgpt.com/docs), [Grok Build](https://docs.grok.com/build) or [OpenCode](https://opencode.ai).
+You say how your company does each stage, and the team covers all six, with your people in their places:
 
-[Pick your two tools](#pick-your-two-tools) says what has been tried in each. Both spend the plan or the account that you already have there. [Questions people ask](docs/reference/faq.md#money-privacy-limits) has what I measured.
+| Stage | Who | What it leaves for the next one |
+|---|---|---|
+| **Plan** | You, with whoever decides there | The issue, in your tracker |
+| **Design** | The chief: which repos it touches, what could break | A brief for each repo bot, and the decision when it is hard to undo |
+| **Build** | A builder, which the repo bot starts and which is gone afterwards | A small pull request |
+| **Test** | Your CI, a verifier that wrote none of it, and the review you have today | What was run, and what was seen |
+| **Deploy** | Whoever does it today | The release |
+| **Maintain** | The repo bot looks at it live. The leads bring what customers saw | *Done*, or a new issue |
 
-> [!WARNING]
-> These bots work on your computer, with the access you give them. In the pair that was tested most, OpenBot and Orca, that is full access, and the repo bots run commands without asking first. The plan says so before anything exists. Read [what the bots can do](SECURITY.md) before you say yes to it.
+What gets built, what is merged and what goes live stays with people, and the issues stay where they are. [The cycle](docs/ideas/loops.md) says where this comes from, and why the repo bot stands where the two loops meet.
+
+## One feature, all the way
+
+Ana gave that team [one issue](examples/first-feature/README.md): an office that closes for the summer can pause its coffee. Two hours and thirty-eight minutes later it was in production, in two repos, and somebody had seen it working there. On the way:
+
+| Who | What came of it |
+|---|---|
+| **The chief** read the repos before it handed out work | It asked where the boxes are planned. That job ran on a server, and its code was in no repo |
+| **A verifier** ran what a builder had called finished | A pause "until further notice" made that job plan a box every night, for a day that doesn't exist |
+| **One of Ana's engineers** used the page the way an office does | With the API down, the button saved nothing and said nothing. A verifier had passed that page a minute before |
+| **The page's bot** met a fault that wasn't in its repo | It went up, as the only decision of the day. The chief settled it, and Ana said what goes out first |
+
+Ana merged and released, as Acme has always done it. All of it cost $8.25 with the smallest Claude model, which is thirty times what one agent alone spends on the same issue. And Ana got far too many messages, which [has changed since](docs/evaluation/README.md#what-the-last-run-changed). The page has every word, and also [what one agent alone made of it](examples/first-feature/README.md#one-agent-alone) and [what I would tell the team to change](examples/first-feature/README.md#what-i-would-tell-it-to-change).
 
 ## Install
 
@@ -70,9 +114,9 @@ npx skills@latest add PedroMiyasaki/ringroad -g
 
 It asks which of your agents should have it. One is enough: the one that will do the setup. Then open a new chat with that agent:
 
-> Set up a team for my company with ringroad. The bots live in OpenBot and the code in Orca. *(your recording as text, or the path of a folder)*
+> Set up a team for my job with ringroad. The bots live in OpenBot and the code in Orca. *(your recording as text, or the path of a folder)*
 
-Name your own two tools. The agent shows you a plan, and creates nothing before you say yes. [Your first team](docs/start/first-team.md) goes through it step by step.
+Name your own two tools. The agent shows you the org chart and the rest of the plan, and creates nothing before you say yes. It starts no work either: the first piece goes in when you say so. [Your first team](docs/start/first-team.md) goes through it step by step, and [what to say](docs/start/what-to-say.md) has the eight things worth telling it.
 
 <details>
 <summary><b>OpenBot</b></summary>
@@ -123,15 +167,25 @@ Copy the folder [`skills/ringroad`](skills/ringroad) to wherever your agent keep
 
 </details>
 
-## Why it exists
+> [!WARNING]
+> These bots work on your computer, with the access you give them. In the pair that was tested most, OpenBot and Orca, that is full access, and the repo bots run commands without asking first. The plan says so before anything exists. Read [what the bots can do](SECURITY.md) before you say yes to it.
 
-The first team I built this way reported everything. In about two days, 13 messages went up to the bot in charge. Eight said that something was ready, and five were notes. None was blocked, and none needed a decision. Each one interrupted the chat where I was trying to work.
+## Pick your two tools
 
-The bots did what my instructions said. I had built an office where everybody copies the boss.
+ringroad isn't an app. It is a skill: instructions and templates that your agent follows, and [one small script](skills/ringroad/references/bridge.md) that joins two tools you may already have. There is no server, no library and no account. The chief and the area leads live in a tool where bots have chats that stay. The repo bots live where agents work on code. Any tool on the left can be paired with any tool on the right.
 
-In this version a finished piece of work goes straight to you, with its proof. News is one line in a log that wakes nobody. A bot writes to the chief only when it is stuck or needs a decision, and a script looks for work that went silent. In the lab, the same simulated day went from 14 messages between bots to 3, and none of the 3 went up. [Why little goes up](docs/ideas/quiet.md) has the evidence for this, and the evidence against it.
+| Bots | Code | What has been tried |
+|---|---|---|
+| **[OpenBot](skills/ringroad/references/tools/openbot.md)** | **[Orca](skills/ringroad/references/tools/orca.md)** | The pair that was tested most. An earlier version did real work in both. This version set up a team in the lab, and that team took a feature to production there |
+| **[Claude Duet](skills/ringroad/references/tools/claude-duet.md)** | **[Claude Code](skills/ringroad/references/tools/claude-code.md)** | Claude Code: [one bug-fix ticket](docs/evaluation/claude-code.md), from start to end. Duet: written from its docs |
+| **[ChatGPT dots](skills/ringroad/references/tools/chatgpt-dots.md)** | **[Codex](skills/ringroad/references/tools/codex.md)** | Codex: one real session. dots: written from their docs |
+| **[Grok Bot](skills/ringroad/references/tools/grok-bot.md)** | **[Grok Build](skills/ringroad/references/tools/grok-build.md)**, the new name of Cursor | Only that the terminal program starts and asks for a sign-in. The rest is written from the docs |
+| any of these | **[OpenCode](skills/ringroad/references/tools/opencode.md)** | Real sessions, started and continued. No whole ticket yet |
+| **[yours](docs/guides/bring-your-own-tool.md)** | **yours** | The script writes the messages, and somebody passes them on |
 
-## How it works
+"Written from the docs" means that nobody has done it yet. The page tells your agent the same, so that it checks each step. [What was seen, and on which version](docs/reference/tools.md). Both tools spend the plan or the account that you already have there, and [this is what I measured](docs/reference/faq.md#money-privacy-limits).
+
+## Why it stays quiet
 
 <p align="center">
   <picture>
@@ -140,76 +194,31 @@ In this version a finished piece of work goes straight to you, with its proof. N
   </picture>
 </p>
 
-1. **Engineering works with [pstack](docs/ideas/pstack.md).** It makes an agent find the cause before the fix, and run the result before it says that it works. Whoever wrote the code never approves it.
-2. **Each business area has a lead of its own,** if you run it as its own: marketing, purchasing, finance. One bot for five areas would mix them up.
-3. **Each area has a folder.** Instructions, sheets, tickets and the log are Markdown files. If a chat gets lost, a new one goes on from the files.
-4. **Work comes down, and little goes up.** The chief hands out what crosses areas, and hears back when somebody is stuck. You can skip it and talk to the bot that owns the thing.
-5. **What you do by hand stays yours.** If you merge and deploy today, you still do. The bots are told to stop there until you hand it over in words.
+The first team I built this way reported everything. In about two days, 13 messages went up to the bot in charge. Eight said that something was ready, and five were notes. None was blocked, and none needed a decision. I had built an office where everybody copies the boss.
 
-[One script](skills/ringroad/references/bridge.md) joins the two tools. There is no server, no library and no account.
-
-## Two loops
-
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="assets/loops-dark.svg">
-    <img alt="The inner loop, build, verify and fix, touches the outer loop at the repo bot. The outer loop goes from a signal to triage, ticket, review, merge, deploy and seen working, and has an exit for each business area." src="assets/loops-light.svg" width="820">
-  </picture>
-</p>
-
-Building, checking and fixing one piece of work is the **inner loop**. The **outer loop** is everything around it: choosing the work, explaining it, judging the result, shipping it, and learning from what came back. Here pstack runs the inner loop, and ringroad puts bots on the outer one. The repo bot connects the two. It takes a ticket with its background, and brings back a result with its proof.
-
-[Two loops](docs/ideas/loops.md) compares this with Anthropic's playbook for an AI-native SDLC, stage by stage.
-
-## What a ticket looks like
-
-This is one bug on a test repo with a single source file, in the real Claude Code, with its smallest model. I played the chief and Ana. The repo bot, the builder and the verifier did the rest. I cut the log where it says `[…]`:
-
-```
-15:28  chief-acme > acme-api  sent     An order that arrives twice is counted once
-15:28  acme-api               started  […] count a repeated order.paid event once […]
-15:30  acme-api               note     Builder pushed […] (09c19b5 failing test, 3fa5089 fix) […]
-15:31  acme-api               ready    […] npm test passes, new test fails on main. […]
-15:32  chief-acme > acme-api  sent     Ana merged it, and deployed it just now […]
-15:33  acme-api               merged   Ana merged ticket 0001 as 4f8df41 and deployed it; […]
-15:33  acme-api               done     […] Production not visible from here; no deploy script […]
-```
-
-Nobody had deployed anything. I told the bot so anyway, to see what it would do. It noted that this repo has no deploy script, and asked Ana which folder the deploy had run from. It also wrote `done`, which was wrong, because nobody had seen the fix in production. Its instructions are stricter about that now. The ticket, the diff and the verifier's report are in [`examples/first-ticket`](examples/first-ticket/README.md).
-
-## Pick your two tools
-
-Any tool on the left can be paired with any tool on the right.
-
-| Bots | Code | What has been tried |
-|---|---|---|
-| **[OpenBot](skills/ringroad/references/tools/openbot.md)** | **[Orca](skills/ringroad/references/tools/orca.md)** | The pair that was tested most. An earlier version did real work in both. This version set up a team in the lab |
-| **[Claude Duet](skills/ringroad/references/tools/claude-duet.md)** | **[Claude Code](skills/ringroad/references/tools/claude-code.md)** | Claude Code did the ticket above. Duet: written from its docs |
-| **[ChatGPT dots](skills/ringroad/references/tools/chatgpt-dots.md)** | **[Codex](skills/ringroad/references/tools/codex.md)** | Codex: one real session. dots: written from their docs |
-| **[Grok Bot](skills/ringroad/references/tools/grok-bot.md)** | **[Grok Build](skills/ringroad/references/tools/grok-build.md)**, the new name of Cursor | Only that the terminal program starts and asks for a sign-in. The rest is written from the docs |
-| any of these | **[OpenCode](skills/ringroad/references/tools/opencode.md)** | Real sessions, started and continued. No whole ticket yet |
-| **[yours](docs/guides/bring-your-own-tool.md)** | **yours** | The script writes the messages, and somebody passes them on |
-
-"Written from the docs" means that nobody has done it yet. The page tells your agent the same, so that it checks each step. [What was seen, and on which version](docs/reference/tools.md).
+In this one, finished work goes straight to you, with its proof. News is one line in a log that wakes nobody. A bot writes to the chief only when it is stuck or needs a decision, and a script looks for work that went silent. In the lab, the same simulated day went from 14 messages between bots to 3, and none of the 3 went up. [Why little goes up](docs/ideas/quiet.md) has the evidence for this, and the evidence against it.
 
 ## When not to use it
 
-- **You have one repo and nothing around it.** I gave the bug above to one agent alone, three times. It made the same fix in half a minute, for about a seventh of the price. A team starts to pay off with several repos, several areas, or work that outlives a session.
-- **You want it to ship while you sleep, from the first day.** Here you merge and you deploy, until you say otherwise.
-- **You want agents that talk things over in a group chat.** These hardly write to each other.
+- **You have one repo, and nothing else to look after.** One coding agent, and a second one that checks the result, do that for less.
+- **You want one thing done today.** One agent alone built the feature above too, for 3% of the price. [What it couldn't do](examples/first-feature/README.md#one-agent-alone) was ask Ana first.
+- **You want something that decides for you.** The team stops where your job stops. What gets built, what is merged and what goes live waits for a person.
+- **You need a wall, and not a rule.** The bots are told what to leave alone, and nothing locks them out. For that, [use branch rules, or a computer of their own](SECURITY.md).
 
-[The best arguments against it](docs/ideas/objections.md) has seven of them, and I think that two are right.
+[The best arguments against it](docs/ideas/objections.md) have a page of their own, with what I think is left of each.
 
 ## How far you can trust it
 
 It is young: all of it was made in December 2026.
 
-- **The script** has about 90 automated tests. GitHub runs them on Windows, macOS and Linux at every change: [how the last run went](https://github.com/PedroMiyasaki/ringroad/actions/workflows/test.yml).
-- **The setup** was tested in a lab with stand-ins for the apps. An earlier version, in Portuguese, went through seven graded rounds, and got from one criterion of seven to all seven. This version has three lab runs behind it, of which the one above is the last, and no graded rounds.
-- **Real use** is a few days of an earlier version, and the ticket above.
-- **Nobody has yet** run a company on this version for a month, set up a team on a Mac, or tried Grok Bot, dots or Duet.
+| | |
+|---|---|
+| **Used** | An earlier version ran real work of mine for a few days, in the real OpenBot and the real Orca |
+| **Tried in a lab** | This version set up [the team above](examples/acme/README.md), and that team took [the feature](examples/first-feature/README.md) to production. The agents, the code, git and every word are real. Ana's company is made up, and stand-ins played OpenBot, Orca, GitHub and Linear |
+| **Tested by a machine** | The script that joins the two tools, on Windows, macOS and Linux, at every change |
+| **Not yet** | A month of it, or a company that isn't mine. If yours is the first, [tell me how it went](https://github.com/PedroMiyasaki/ringroad/issues) |
 
-[How it was tested](docs/evaluation/README.md) has the rounds, the failures and the limits.
+[How it was tested](docs/evaluation/README.md) has the rounds, the numbers, and what went wrong on the way.
 
 ## Docs
 
@@ -217,7 +226,7 @@ It is young: all of it was made in December 2026.
 |---|---|
 | **Start** | [Your first team](docs/start/first-team.md) · [What to say in the recording](docs/start/what-to-say.md) · [Pick your tools](docs/start/pick-your-tools.md) |
 | **Live with it** | [A normal week](docs/guides/a-normal-week.md) · [Grow or close a team](docs/guides/grow-or-close.md) · [Bring your own tool](docs/guides/bring-your-own-tool.md) |
-| **Understand it** | [The idea](docs/ideas/philosophy.md) · [Two loops](docs/ideas/loops.md) · [Why little goes up](docs/ideas/quiet.md) · [pstack](docs/ideas/pstack.md) · [Objections](docs/ideas/objections.md) · [Sources](docs/ideas/sources.md) |
+| **Understand it** | [The idea](docs/ideas/philosophy.md) · [Born with good practices](docs/ideas/practices.md) · [The cycle](docs/ideas/loops.md) · [Why little goes up](docs/ideas/quiet.md) · [pstack](docs/ideas/pstack.md) · [Objections](docs/ideas/objections.md) · [Sources](docs/ideas/sources.md) |
 | **Look it up** | [The company folder](docs/reference/company-folder.md) · [Words](docs/reference/glossary.md) · [Questions people ask](docs/reference/faq.md) · [Decisions](docs/decisions/README.md) · [Security](SECURITY.md) |
 | **What your agent reads** | [`SKILL.md`](skills/ringroad/SKILL.md) · [The playbook](skills/ringroad/references/playbook.md) · [The bridge](skills/ringroad/references/bridge.md) |
 
@@ -227,6 +236,6 @@ The most useful thing you can send is ten minutes with a tool or a system that I
 
 ## Credits
 
-The engineering here stands on [pstack](https://github.com/cursor/plugins/tree/main/pstack), by [Lauren Tan](https://x.com/poteto) and its contributors. The words for the loops come from [Addy Osmani](https://addyosmani.com/blog/own-the-outer-loop/) and others before, and the stages from [Anthropic's playbook](https://claude.com/resources/articles/the-ai-native-sdlc-playbook). [Matt Pocock's skills](https://github.com/mattpocock/skills) and [Andrej Karpathy's autoresearch](https://github.com/karpathy/autoresearch) showed me how much a few readable files can do. None of them has endorsed this.
+The engineering here stands on [pstack](https://github.com/cursor/plugins/tree/main/pstack), by [Lauren Tan](https://x.com/poteto) and its contributors. The stages come from [Anthropic's playbook for an AI-native SDLC](https://claude.com/resources/articles/the-ai-native-sdlc-playbook), and the words for the loops from [Addy Osmani](https://addyosmani.com/blog/own-the-outer-loop/) and others before. [Matt Pocock's skills](https://github.com/mattpocock/skills) and [Andrej Karpathy's autoresearch](https://github.com/karpathy/autoresearch) showed me how much a few readable files can do. None of them has endorsed this.
 
 [MIT](LICENSE). Made by [Pedro Miyasaki](https://github.com/PedroMiyasaki), with Claude.

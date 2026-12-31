@@ -4,7 +4,7 @@
 import { mkdirSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { CALL, isFile, readText } from "./base.mjs";
-import { allTickets, lineWith, readLog, stamp, stateOf, workingDays } from "./company.mjs";
+import { allTickets, lineWith, partsLeft, readLog, stamp, stateOf, workingDays } from "./company.mjs";
 import { STATE } from "./sessions.mjs";
 
 const TOLD = join(STATE, "told.json"); // what earlier sweeps already brought up
@@ -53,7 +53,8 @@ export function findStopped(company, { log = readLog(), tickets = allTickets(com
     const last = lines.at(-1);
     const state = stateOf({ id: name, status: ticket?.status }, lines) || (sent ? "open" : "");
     const since = last?.day || new Date(statSync(ticket.path).mtimeMs).toISOString().slice(0, 10);
-    const who = event?.from || sent?.to || last?.from || "nobody yet";
+    const next = ticket && event?.event === "done" ? partsLeft(company, ticket, lines)[0] : ""; // one repo is done, and this one isn't
+    const who = next || event?.from || sent?.to || last?.from || "nobody yet";
     const item = { work: name, who, since, text: ticket?.title || last?.text || "" };
 
     if (state === "done") {

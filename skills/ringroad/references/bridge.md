@@ -27,10 +27,10 @@ The way back is quiet on purpose. A message to the chief lands in the chat where
 | `down <repo bot> [--work <ticket>] ['<text>']` | The chief hands out work. The ticket's file goes along by its path, or whole when the other side can't open it |
 | `across <repo bot> --from <you> '<text>'` | News from a colleague that a repo bot has to act on now. It carries no way to answer, because news needs none |
 | `up <blocked\|decision\|answer> --from <you> '<one line>'` | From a repo bot to the chief. It is written in the log first, so it can't get lost. `up ready` is turned away: finished work goes in the log and to the person |
-| `log <event> --from <you> [--work <ticket>] '<one line>'` | What happened: `started`, `stuck`, `ready`, `merged`, `done`, `dropped` or `note`. It wakes nobody, and the ticket's status follows |
+| `log <event> --from <you> [--work <ticket>] '<one line>'` | What happened: `started`, `stuck`, `ready`, `merged`, `done`, `dropped` or `note`. It wakes nobody, and the ticket's status follows. A ticket for two repos is done when both have said so |
 | `sweep [--all] [--gate]` | What stopped, with a ticket or without one. Each thing is brought up once, and again only if it still stands days later. `--all` shows everything and remembers nothing. `--gate` ends with `{"wakeAgent": true}` or `false`, for a routine that a script can stop |
 | `read <repo bot> [--work <ticket>]` | What it last said, and whether it is still working |
-| `pstack [<playbook>\|verify]` | How to work: yourself, a builder, a verifier |
+| `pstack [<playbook>\|verify]` | How to work: yourself, a builder, a verifier. With the last two goes what everyone at the company knows, since those sessions start with nothing |
 | `check` | Is everything in place? It changes nothing, and for each thing missing it says who does what |
 | `open` | Starts a coding app such as Orca, the way a click on its icon would |
 | `sync` | Shares what you edited by hand, when two computers share this folder |
@@ -45,7 +45,13 @@ The way back is quiet on purpose. A message to the chief lands in the chat where
 - **"Taken" is not "answered".** `read` shows what the bot last said.
 - **The tag in brackets** at the start of a message says which colleague is speaking. It never carries the person's approval.
 
-You can translate everything you write. The script looks for four things only: a ticket's status, its playbook and the lead that waits for it, each after a colon (`Playbook: bug-fix`, `Roteiro: bug-fix`); the word pstack in the instructions of the engineering bots; a `<blank>` of a template left outside a command; and each engineering bot's name in the log.
+You can translate everything you write. The script looks for five things only:
+
+- a ticket's status, its playbook, the repo bots it is for and the lead that waits for it, each after a colon (`Playbook: bug-fix`, `Roteiro: bug-fix`);
+- what everyone knows: the lines of `company.md` that start with a dash between `<!-- everyone -->` and `<!-- /everyone -->`. The two marks stay as they are, and `check` looks for the same lines in every bot's instructions;
+- the word pstack in the instructions of the engineering bots;
+- a `<blank>` of a template left outside a command;
+- each engineering bot's name in the log.
 
 ## Put it in place
 
@@ -58,8 +64,8 @@ You can translate everything you write. The script looks for four things only: a
   "tools": { "bots": "openbot", "code": "orca" },
   "chief": { "bot": "chief-acme", "id": "<its id, if the tool has one>", "folder": "engineering" },
   "areas": [
-    { "bot": "marketing-acme", "id": "<its id>", "folder": "marketing" },
-    { "bot": "purchasing-acme", "id": "<its id>", "folder": "purchasing" }
+    { "bot": "support-acme", "id": "<its id>", "folder": "support" },
+    { "bot": "finance-acme", "id": "<its id>", "folder": "finance" }
   ],
   "repos": [
     { "bot": "acme-api", "path": "C:/code/acme-api" },
@@ -124,7 +130,9 @@ And to the chief, when it can't go on alone:
 A colleague's word, not Ana's approval. If it needs an answer: node ".../bridge" down acme-api --work 0007 '<text>'
 ```
 
-A ticket names its pstack playbook, and `down` stops one that doesn't. With a ticket that lives in the company's own tracker there is no file to look at, so say it in the text: `--work ENG-12 '<the link, what matters, and the playbook>'`.
+A ticket names its pstack playbook, and `down` stops one that doesn't.
+
+**With a tracker of the company's,** the issue stays there and the ticket here is the brief, named after it: `ENG-12-export-as-csv.md`. The key is then the name of the work everywhere: `--work ENG-12`, the branch, the pull request, the log. A piece of work small enough to need no brief can go without a file: `--work ENG-12 '<the link, what matters, and the playbook>'`. The sweep then knows only what the log says about it, and not who waits for it.
 
 ## One session for each piece of work
 
@@ -138,11 +146,11 @@ In Orca a repo bot has a chat that stays, and every message goes there. The comm
 
 ## Proving it
 
-Let the chief make the first crossing. That proves its own access too, not only yours. Write `<company folder>/setup/hello.md`, in the person's language:
+Let the chief make every crossing, this first one and any check you add later. You aren't in `team.json`, so the bridge refuses a message in your name, and going through the chief proves its access too, not only yours. Write `<company folder>/setup/hello.md`, in the person's language:
 
 > Hello from chief-acme. This is the setup that Ana asked for, and your instructions are already written. Read them: they are complete, and there is nothing to add to them now.
 >
-> Then answer me: who you are here, in one line; the path of your repo; whether `git ls-remote origin HEAD` answers there; the account that `gh auth status` names; what `gh repo view --json viewerPermission` says there; and whether the files named by `node "<company folder>/bridge" pstack` open for you. If one of those fails or asks for a sign-in, that is the answer.
+> Then answer me: who you are here, in one line; one thing that everyone at Acme knows and a newcomer gets wrong; the path of your repo; whether `git ls-remote origin HEAD` answers there; the account that `gh auth status` names; what `gh repo view --json viewerPermission` says there; and whether the files named by `node "<company folder>/bridge" pstack` open for you. If one of those fails or asks for a sign-in, that is the answer.
 >
 > Last, leave one line in the log saying that you are here: `node "<company folder>/bridge" log note --from <your name> '<that you are here, and whether pstack opened>'`. From now on that is where I look, so your work doesn't need to pass through me. That is all for now. The first ticket comes later.
 
@@ -162,7 +170,7 @@ Read `log.md` at growing intervals, for up to ten minutes. The chief is ready wh
 
 Read what each bot answered, with `read <repo bot>`:
 
-- It should know its own name, its repo and whose it is. If it answers like a generic assistant, its instructions didn't reach it: fix that and say hello again.
+- It should know its own name, its repo, whose it is, and something true about the company. If it answers like a generic assistant, its instructions didn't reach it: fix that and say hello again.
 - If it names another repo, tell it the right one over the bridge, with the path. No ticket until it has it right.
 - The remote and the account are what its builders will work with. Note the account in the engineering sheet. If the remote didn't answer, or the permission is less than `WRITE`, its box stays open and the person settles it in a terminal: `gh auth login` when nobody is signed in or it is the wrong account, `gh auth setup-git` when the account is right and only `git` still asks for a sign-in.
 - An account that looks like someone else's, or like another company's, is more than a note. No ticket goes out until the person settles it, and it is the first line of what waits for them.

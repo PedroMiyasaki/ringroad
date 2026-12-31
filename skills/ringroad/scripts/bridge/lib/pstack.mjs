@@ -83,6 +83,8 @@ After that, open what fits the work in hand and follow its steps:
   a design that is contested            ${skill("interrogate")}
   work for more than one pull request   ${playbook("multi-phase-plan")}
 
+Before you read a repo, git fetch in it, each time. People merge there while you work, so its folder on this computer can be behind: what counts is the base branch on the remote.
+
 You lead, so where a playbook builds, a worker does it. The kinds of work, by the name of their playbook:
   bug-fix           something doesn't do what it should
   feature           something new
@@ -94,16 +96,24 @@ A builder's spec opens with what this prints:  ${CALL} pstack <one of these>
 A verifier's, with what this prints:           ${CALL} pstack verify`;
   }
 
-  const opening = [`Read ${skills}/poteto-mode/worker.md before anything else.`, notes];
+  const opening = [
+    `Read ${skills}/poteto-mode/worker.md before anything else.`,
+    notes,
+    "Others work on this computer at the same time. Give a server a port that you saw free, and stop only what you started yourself.",
+  ];
   if (what === "verify") {
     opening.push(
       `Then read ${skill("principle-prove-it-works")}, ${skill("principle-test-behavior-not-implementation")} and ${skill("blast-radius")}: what counts as proof, and where a change breaks something else.`,
       "You wrote none of this change, and you fix nothing. Run it at its current head, and say what you did and what you saw.",
+      "Your spec lists what its author thought of. Try that, and then use the change the way the people it is for will use it.",
+      "Then try to break it: with the largest value and the smallest that somebody can give it, with nothing, twice in a row, and with what it depends on switched off.",
+      "End with one word, pass or fail. It fails only for what this change breaks for somebody who can run into it. What was there before, what can't happen, or hardly matters, goes in a list of its own.",
     );
   } else if (playbookNames().includes(what)) {
     opening.push(
       `Then read ${skill("poteto-mode")}, and follow this playbook yourself, to its end: ${playbook(what)}`,
       "It ends at an open pull request. Never merge, deploy or force-push.",
+      "Where the company does something in another way than pstack, such as the title of a pull request, the company's way wins.",
     );
   } else {
     throw new Stop(`pstack has no playbook called ${what}.`, `It has: ${playbookNames().join(", ")}. For a verifier: verify.`, 2);

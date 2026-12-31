@@ -1,8 +1,8 @@
 {
   "name": "ringroad",
   "displayName": "ringroad",
-  "version": "0.1.0",
-  "description": "Tell your agent about a company, and it builds the team of bots that runs the work around the code: one chief, one lead for each business area, one bot for each repo.",
+  "version": "0.2.0",
+  "description": "Describe your job at a company, and your agent builds the team for it: an org chart of AI agents that starts out knowing the company and good engineering practices. One chief, one lead for each business area, one bot for each repo.",
   "author": { "name": "Pedro Miyasaki" },
   "homepage": "https://github.com/PedroMiyasaki/ringroad",
   "repository": "https://github.com/PedroMiyasaki/ringroad",

@@ -12,3 +12,5 @@ The choices that shape this repo, one page each. Every page says what the choice
 | 6 | [A tool is one page and one file](0006-a-tool-is-one-page-and-one-file.md) | Nothing else in the skill knows a tool's name |
 | 7 | [Some clicks stay yours](0007-some-clicks-stay-yours.md) | The setup stops one click before what only you may do |
 | 8 | [Say what was tried](0008-say-what-was-tried.md) | Every claim about a tool carries its evidence |
+| 9 | [The team fits one person's job](0009-the-team-fits-one-job.md) | The org chart has what that person answers for, and no more authority than they have |
+| 10 | [What everyone knows is in every bot](0010-what-everyone-knows-is-in-every-bot.md) | The company's facts are in front of a bot in every turn, not in a sheet it might open |

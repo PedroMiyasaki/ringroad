@@ -1,0 +1,572 @@
+diff --git a/docs/eng-214-pause.png b/docs/eng-214-pause.png
+new file mode 100644
+index 0000000..d5a7ea5
+Binary files /dev/null and b/docs/eng-214-pause.png differ
+diff --git a/index.html b/index.html
+index 8420e87..2194407 100644
+--- a/index.html
++++ b/index.html
+@@ -10,6 +10,14 @@
+     <main>
+       <h1>Your coffee</h1>
+       <p id="next-box"></p>
++      <div id="pauses"></div>
++      <h2>Pause your subscription</h2>
++      <form id="pause-form">
++        <label>From <input type="date" name="first" required /></label>
++        <label>To <input type="date" name="last" required /></label>
++        <button type="submit">Pause</button>
++        <p id="pause-error" role="alert"></p>
++      </form>
+     </main>
+     <script type="module" src="/src/page.js"></script>
+   </body>
+diff --git a/scripts/client.js b/scripts/client.js
+index ce715c5..93da0d9 100644
+--- a/scripts/client.js
++++ b/scripts/client.js
+@@ -1,7 +1,16 @@
+ import { readFileSync, writeFileSync } from "node:fs";
+
+ const [from, to] = process.argv.slice(2);
+-const paths = [...readFileSync(from, "utf8").matchAll(/^ {2}(\/accounts\S+):$/gm)].map(([, path]) => path);
+ const name = (path) => path.split("/").filter((part) => part && !part.startsWith("{")).at(-1);
+-const lines = paths.map((path) => `export const ${name(path)} = (...ids) => fetch("/api${path}".replace(/\\{\\w+\\}/g, () => ids.shift())).then((answer) => answer.json());`);
++const lines = [];
++// A path starts a block at two spaces. Its method is the first one at four spaces inside it.
++for (const block of readFileSync(from, "utf8").split(/^(?=  \S)/m)) {
++  const path = block.match(/^ {2}(\/accounts\S+):$/m)?.[1];
++  if (!path) continue;
++  const method = block.match(/^ {4}(get|post):/m)?.[1];
++  const address = `"/api${path}".replace(/\\{\\w+\\}/g, () => ids.shift())`;
++  lines.push(method === "post"
++    ? `export const ${name(path)} = (...ids) => fetch(${address}, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ids.shift()) }).then((answer) => answer.json());`
++    : `export const ${name(path)} = (...ids) => fetch(${address}).then((answer) => answer.json());`);
++}
+ writeFileSync(to, `// Written by npm run client, from acme-api/openapi.yaml. Don't edit by hand.\n${lines.join("\n")}\n`);
+diff --git a/src/client.js b/src/client.js
+index bd3f897..4ef21e0 100644
+--- a/src/client.js
++++ b/src/client.js
+@@ -1,4 +1,5 @@
+ // Written by npm run client, from acme-api/openapi.yaml. Don't edit by hand.
+ export const subscription = (...ids) => fetch("/api/accounts/{account}/subscription".replace(/\{\w+\}/g, () => ids.shift())).then((answer) => answer.json());
++export const pauses = (...ids) => fetch("/api/accounts/{account}/pauses".replace(/\{\w+\}/g, () => ids.shift()), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(ids.shift()) }).then((answer) => answer.json());
+ export const boxes = (...ids) => fetch("/api/accounts/{account}/boxes".replace(/\{\w+\}/g, () => ids.shift())).then((answer) => answer.json());
+ export const invoices = (...ids) => fetch("/api/accounts/{account}/invoices/{month}".replace(/\{\w+\}/g, () => ids.shift())).then((answer) => answer.json());
+diff --git a/src/page-wiring.js b/src/page-wiring.js
+new file mode 100644
+index 0000000..072fae1
+--- /dev/null
++++ b/src/page-wiring.js
+@@ -0,0 +1,91 @@
++import { nextBoxLine } from "./next-box.js";
++import { pauseLines } from "./pauses.js";
++
++export const BOX_UNREADABLE = "Your next box can't be shown right now.";
++export const PAUSES_UNREADABLE = "Your pauses can't be shown right now.";
++export const POST_FAILED = "Something went wrong. Try again.";
++
++/**
++ * The pauses in the answer to GET subscription. The generated client drops the status, so this reads the response.
++ * A 404 is an account with no subscription, so it has no pauses. Any other answer without a `pauses` list is a failed read.
++ */
++export async function pausesOfResponse(response) {
++  if (response.status === 404) return [];
++  if (!response.ok) throw new Error(`the subscription answered ${response.status}`);
++  const body = await response.json();
++  if (!Array.isArray(body?.pauses)) throw new Error("the subscription has no pauses list");
++  return body.pauses;
++}
++
++/**
++ * The answer to POST pauses, as the page reads it. A 2xx with the pauses is the pauses. A 422 is a refusal the office can fix,
++ * so its reason comes back as `error`. Any other answer (a 500, a 400 or 413, a 404 for no subscription, a body that is not JSON)
++ * gives no reason, so the page shows POST_FAILED.
++ */
++export async function postOfResponse(response) {
++  const body = await response.json().catch(() => null);
++  if (response.ok && Array.isArray(body?.pauses)) return { pauses: body.pauses };
++  if (response.status === 422 && typeof body?.error === "string") return { error: body.error };
++  return {};
++}
++
++/**
++ * Draws the page, with its reads and its elements passed in. A read that throws shows its message where it belongs.
++ * `page` has setNextBox(text), setPauses(lines), setError(text), setPosting(busy), onSubmit(handler), resetForm().
++ * The submit handler is attached before the first read, so Pause never falls back to a native GET, whatever the reads do.
++ * While a pause is out, Pause is off and a second submit sends nothing.
++ */
++export async function drawPage({ today, page, readBoxes, readPauses, post }) {
++  let planned = [];
++  // null while the pauses are unread; { list } once known; { failed: true } when the read failed.
++  let pauses = null;
++  let posting = false;
++  const drawPauses = () => {
++    if (!pauses) page.setPauses([]);
++    else if (pauses.failed) page.setPauses([PAUSES_UNREADABLE]);
++    else page.setPauses(pauseLines(pauses.list, planned, today));
++  };
++  // Reads the boxes and shows the next one. A read that throws, or answers without a list, says so.
++  const drawBoxes = async () => {
++    let boxes = null;
++    try {
++      boxes = await readBoxes();
++    } catch {
++      boxes = null;
++    }
++    if (Array.isArray(boxes)) {
++      planned = boxes;
++      page.setNextBox(nextBoxLine(planned, today));
++    } else {
++      page.setNextBox(BOX_UNREADABLE);
++    }
++  };
++
++  page.onSubmit(async (days) => {
++    if (posting) return;
++    posting = true;
++    page.setPosting(true);
++    page.setError("");
++    try {
++      // A network error, or an answer that is not JSON, is a failed pause like any other.
++      const answer = await post(days).catch(() => ({}));
++      if (Array.isArray(answer?.pauses)) {
++        pauses = { list: answer.pauses };
++        page.resetForm();
++        drawPauses();
++        // Pause is on again as soon as this returns: the boxes are read again without holding it. A next box that could not be shown is shown when that read answers, without a reload.
++        drawBoxes().then(drawPauses);
++      } else {
++        page.setError(typeof answer?.error === "string" ? answer.error : POST_FAILED);
++      }
++    } finally {
++      posting = false;
++      page.setPosting(false);
++    }
++  });
++
++  const [, pausesRead] = await Promise.allSettled([drawBoxes(), readPauses()]);
++  // A pause posted while these reads were still out is newer than them, so it keeps its place.
++  if (!pauses) pauses = pausesRead.status === "fulfilled" ? { list: pausesRead.value } : { failed: true };
++  drawPauses();
++}
+diff --git a/src/page.css b/src/page.css
+index 31a06ec..ef474fe 100644
+--- a/src/page.css
++++ b/src/page.css
+@@ -15,3 +15,25 @@ h1 {
+   margin: 0 0 1rem;
+   font-size: 2rem;
+ }
++
++form {
++  margin-top: 2rem;
++}
++
++label {
++  display: block;
++  margin-bottom: 0.75rem;
++}
++
++input,
++button {
++  font: inherit;
++}
++
++input {
++  margin-left: 0.5rem;
++}
++
++#pause-error {
++  color: #a33b2b;
++}
+diff --git a/src/page.js b/src/page.js
+index bebefa0..3ddb51d 100644
+--- a/src/page.js
++++ b/src/page.js
+@@ -1,8 +1,27 @@
+ import { boxes } from "./client.js";
+-import { nextBoxLine } from "./next-box.js";
++import { drawPage, pausesOfResponse, postOfResponse } from "./page-wiring.js";
+
+ // The address is /<account>. The gateway has already checked that it is theirs.
+ const account = location.pathname.split("/")[1];
+ const today = new Date().toISOString().slice(0, 10);
++const form = document.querySelector("#pause-form");
+
+-document.querySelector("#next-box").textContent = nextBoxLine(await boxes(account), today);
++await drawPage({
++  today,
++  page: {
++    setNextBox: (text) => (document.querySelector("#next-box").textContent = text),
++    setPauses: (lines) => document.querySelector("#pauses").replaceChildren(...lines.map((text) => Object.assign(document.createElement("p"), { textContent: text }))),
++    setError: (text) => (document.querySelector("#pause-error").textContent = text),
++    setPosting: (busy) => (form.querySelector("button").disabled = busy),
++    onSubmit: (handler) =>
++      form.addEventListener("submit", (event) => {
++        event.preventDefault();
++        handler(Object.fromEntries(new FormData(form)));
++      }),
++    resetForm: () => form.reset(),
++  },
++  readBoxes: () => boxes(account),
++  // The generated client answers json() for every status and drops the status, so the read and the Pause keep the response.
++  readPauses: () => fetch(`/api/accounts/${account}/subscription`).then(pausesOfResponse),
++  post: (days) => fetch(`/api/accounts/${account}/pauses`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(days) }).then(postOfResponse),
++});
+diff --git a/src/pauses.js b/src/pauses.js
+new file mode 100644
+index 0000000..fc8079d
+--- /dev/null
++++ b/src/pauses.js
+@@ -0,0 +1,15 @@
++/**
++ * What an office reads about its pauses. One line per pause that is on or still to come, in date order.
++ * Then one line per planned box, not before today, that falls inside a pause: that box still goes out.
++ */
++export function pauseLines(pauses, boxes, today) {
++  const lines = pauses
++    .filter(({ last }) => last >= today)
++    .sort((a, b) => a.first.localeCompare(b.first))
++    .map(({ first, last }) => (first <= today ? `Paused until ${last}` : `Paused from ${first} until ${last}`));
++  const inAPause = (day) => pauses.some(({ first, last }) => first <= day && day <= last);
++  for (const box of boxes) {
++    if (box.on >= today && inAPause(box.on)) lines.push(`Your box on ${box.on} still arrives, it was planned before the pause.`);
++  }
++  return lines;
++}
+diff --git a/test/client.test.js b/test/client.test.js
+new file mode 100644
+index 0000000..4a5442d
+--- /dev/null
++++ b/test/client.test.js
+@@ -0,0 +1,50 @@
++import assert from "node:assert/strict";
++import { execFileSync } from "node:child_process";
++import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { after, before, test } from "node:test";
++import { fileURLToPath, pathToFileURL } from "node:url";
++
++const spec = `openapi: 3.1.0
++paths:
++  /accounts/{account}/subscription:
++    get: { summary: What an account gets }
++  /accounts/{account}/pauses:
++    post:
++      { summary: Pause the subscription, requestBody: { required: true } }
++  /accounts/{account}/boxes:
++    get: { summary: The boxes }
++  /partner/orders:
++    get: { summary: For roasters }
++`;
++
++let dir;
++let client;
++let sent;
++
++before(async () => {
++  dir = mkdtempSync(join(tmpdir(), "acme-web-client-"));
++  writeFileSync(join(dir, "openapi.yaml"), spec);
++  execFileSync(process.execPath, [fileURLToPath(new URL("../scripts/client.js", import.meta.url)), join(dir, "openapi.yaml"), join(dir, "client.mjs")]);
++  client = await import(pathToFileURL(join(dir, "client.mjs")).href);
++  globalThis.fetch = async (url, options) => {
++    sent = { url, options };
++    return { json: async () => ({ answered: true }) };
++  };
++});
++
++after(() => rmSync(dir, { recursive: true, force: true }));
++
++test("the office's routes are exported, the roasters' are not, and a GET returns the answer's JSON", async () => {
++  assert.deepEqual(Object.keys(client).sort(), ["boxes", "pauses", "subscription"]);
++  assert.deepEqual(await client.boxes("acc_1"), { answered: true });
++});
++
++test("pauses POSTs the days to the account's pauses, as JSON", async () => {
++  await client.pauses("acc_1", { first: "2027-01-12", last: "2027-01-14" });
++  assert.equal(sent.url, "/api/accounts/acc_1/pauses");
++  assert.equal(sent.options.method, "POST");
++  assert.equal(sent.options.headers["Content-Type"], "application/json");
++  assert.deepEqual(JSON.parse(sent.options.body), { first: "2027-01-12", last: "2027-01-14" });
++});
+diff --git a/test/page-wiring.test.js b/test/page-wiring.test.js
+new file mode 100644
+index 0000000..39df4f9
+--- /dev/null
++++ b/test/page-wiring.test.js
+@@ -0,0 +1,145 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { drawPage, pausesOfResponse, postOfResponse } from "../src/page-wiring.js";
++
++const today = "2027-01-12";
++const days = { first: "2027-01-20", last: "2027-01-22" };
++const paused = ["Paused from 2027-01-20 until 2027-01-22"];
++const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
++const ok = (value) => async () => value;
++const fails = async () => {
++  throw new Error("the API is stopped");
++};
++const never = () => new Promise(() => {});
++// Lets the page's background reads run to their next answer.
++const settle = () => new Promise((r) => setTimeout(r, 0));
++
++// A page that keeps what it shows, and the submit handler it was given.
++function fakePage() {
++  const shown = { nextBox: "", pauses: [], error: "", resets: 0, busy: [] };
++  let submit;
++  const page = {
++    setNextBox: (text) => (shown.nextBox = text),
++    setPauses: (lines) => (shown.pauses = lines),
++    setError: (text) => (shown.error = text),
++    setPosting: (busy) => shown.busy.push(busy),
++    onSubmit: (handler) => (submit = handler),
++    resetForm: () => (shown.resets += 1),
++  };
++  return { page, shown, attached: () => submit !== undefined, send: (d) => submit(d) };
++}
++
++test("the form takes a pause while the reads are out, and a read that answers later does not replace it", async () => {
++  const fake = fakePage();
++  let releasePauses;
++  const done = drawPage({ today, page: fake.page, readBoxes: ok([]), readPauses: () => new Promise((r) => (releasePauses = r)), post: ok({ pauses: [days] }) });
++  assert.equal(fake.attached(), true);
++  await fake.send(days);
++  releasePauses([]);
++  await done;
++  assert.deepEqual(fake.shown.pauses, paused);
++});
++
++test("a second submit while a pause is out sends no second POST, and Pause is off until the answer", async () => {
++  const fake = fakePage();
++  let calls = 0;
++  let release;
++  const post = () => ((calls += 1) === 1 ? new Promise((r) => (release = r)) : Promise.resolve({ pauses: [days] }));
++  await drawPage({ today, page: fake.page, readBoxes: ok([]), readPauses: ok([]), post });
++  const first = fake.send(days);
++  await fake.send(days);
++  assert.equal(calls, 1);
++  release({ pauses: [days] });
++  await first;
++  assert.deepEqual(fake.shown.busy, [true, false]);
++  assert.deepEqual(fake.shown.pauses, paused);
++});
++
++test("a pause that is refused, or does not arrive, shows why and keeps the days, even when both reads failed", async () => {
++  const cases = [
++    [ok({ error: "first is before today, 2027-01-12" }), "first is before today, 2027-01-12"],
++    [fails, "Something went wrong. Try again."],
++    [ok({}), "Something went wrong. Try again."],
++  ];
++  for (const [post, message] of cases) {
++    const fake = fakePage();
++    await drawPage({ today, page: fake.page, readBoxes: fails, readPauses: fails, post });
++    await fake.send(days);
++    assert.equal(fake.shown.error, message);
++    assert.equal(fake.shown.resets, 0, "the days are kept");
++    assert.equal(fake.shown.busy.at(-1), false, "Pause is on again");
++  }
++});
++
++test("a failed pauses read says so, and never reads as no pauses; the next box still shows", async () => {
++  const fake = fakePage();
++  await drawPage({ today, page: fake.page, readBoxes: ok([{ on: "2027-02-08" }]), readPauses: fails, post: ok({}) });
++  assert.deepEqual(fake.shown.pauses, ["Your pauses can't be shown right now."]);
++  assert.equal(fake.shown.nextBox, "Your next box arrives on 2027-02-08");
++});
++
++test("a boxes read that fails, or answers without a list, says so in the next box; the pauses and the form still work", async () => {
++  for (const readBoxes of [fails, ok({ error: "gateway" })]) {
++    const fake = fakePage();
++    await drawPage({ today, page: fake.page, readBoxes, readPauses: ok([days]), post: ok({ pauses: [] }) });
++    assert.equal(fake.shown.nextBox, "Your next box can't be shown right now.");
++    assert.deepEqual(fake.shown.pauses, paused);
++    await fake.send(days);
++    assert.equal(fake.shown.resets, 1);
++  }
++});
++
++test("a planned box inside a pause gets its line under the pause's", async () => {
++  const fake = fakePage();
++  await drawPage({ today, page: fake.page, readBoxes: ok([{ on: "2027-01-21" }]), readPauses: ok([days]), post: ok({}) });
++  assert.deepEqual(fake.shown.pauses, [...paused, "Your box on 2027-01-21 still arrives, it was planned before the pause."]);
++});
++
++test("the subscription's answer: a 404 is no pauses, a list is the pauses, and any other answer is a failed read", async () => {
++  assert.deepEqual(await pausesOfResponse(json(404, { error: "acc_1 has no subscription" })), []);
++  assert.deepEqual(await pausesOfResponse(json(200, { pauses: [days] })), [days]);
++  await assert.rejects(pausesOfResponse(json(200, { everyDays: 7 })));
++  await assert.rejects(pausesOfResponse(json(500, { error: "boom" })));
++  await assert.rejects(pausesOfResponse(new Response("<html>down</html>", { status: 200 })));
++});
++
++test("the pause's answer: a 422 gives its reason, a list is the pauses, and any other failure gives no reason", async () => {
++  assert.deepEqual(await postOfResponse(json(200, { pauses: [days] })), { pauses: [days] });
++  assert.deepEqual(await postOfResponse(json(422, { error: "first is before today, 2027-01-12" })), { error: "first is before today, 2027-01-12" });
++  const others = [
++    json(500, { error: "something went wrong" }),
++    json(404, { error: "acc_1 has no subscription" }),
++    json(400, { error: "the body must be JSON" }),
++    json(413, { error: "the body is too large" }),
++    json(200, { everyDays: 7 }),
++    new Response("<html>down</html>", { status: 422 }),
++  ];
++  for (const response of others) assert.deepEqual(await postOfResponse(response), {});
++});
++
++test("a pause that is made reads the boxes again, so a next box that could not be shown is shown without a reload", async () => {
++  const fake = fakePage();
++  let apiUp = false;
++  const readBoxes = async () => {
++    if (!apiUp) throw new Error("the API is stopped");
++    return [{ on: "2027-02-08" }];
++  };
++  await drawPage({ today, page: fake.page, readBoxes, readPauses: fails, post: ok({ pauses: [days] }) });
++  assert.equal(fake.shown.nextBox, "Your next box can't be shown right now.");
++  apiUp = true;
++  await fake.send(days);
++  await settle();
++  assert.equal(fake.shown.nextBox, "Your next box arrives on 2027-02-08");
++  assert.deepEqual(fake.shown.pauses, paused);
++});
++
++test("a pause that is made is on at once: Pause is enabled again while the boxes read after it is still out", async () => {
++  const fake = fakePage();
++  let reads = 0;
++  const readBoxes = () => ((reads += 1) === 1 ? Promise.resolve([]) : never());
++  await drawPage({ today, page: fake.page, readBoxes, readPauses: ok([]), post: ok({ pauses: [days] }) });
++  fake.send(days);
++  await settle();
++  assert.deepEqual(fake.shown.pauses, paused);
++  assert.equal(fake.shown.busy.at(-1), false, "Pause is enabled again");
++});
+diff --git a/test/page.test.js b/test/page.test.js
+new file mode 100644
+index 0000000..c51c5ad
+--- /dev/null
++++ b/test/page.test.js
+@@ -0,0 +1,76 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++
++// page.js draws the page when it loads, so each test loads it again, with stub elements and stub answers.
++let loads = 0;
++const element = () => ({ textContent: "", children: [], disabled: false, values: {}, resets: 0, listeners: {},
++  addEventListener(type, fn) { this.listeners[type] = fn; },
++  replaceChildren(...nodes) { this.children = nodes; },
++  reset() { this.resets += 1; } });
++const json = (status, body) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
++const texts = (el) => el.children.map((child) => child.textContent);
++const until = async (done) => {
++  for (let i = 0; !done() && i < 100; i += 1) await new Promise((resolve) => setImmediate(resolve));
++};
++
++// `answer(url, options)` answers the subscription and the POST. The boxes are always an empty list.
++async function loadPage(answer) {
++  const els = { "#next-box": element(), "#pauses": element(), "#pause-error": element(), "#pause-form": element() };
++  const button = element();
++  els["#pause-form"].querySelector = () => button;
++  Object.assign(globalThis, {
++    location: { pathname: "/acc_1" },
++    document: { querySelector: (id) => els[id], createElement: element },
++    FormData: function (form) { return new Map(Object.entries(form.values)); },
++    fetch: async (url, options) => (url.endsWith("/boxes") ? json(200, []) : answer(url, options)),
++  });
++  await import(`../src/page.js?load=${(loads += 1)}`);
++  return { els, button };
++}
++
++test("a 500 from the subscription says the pauses can't be shown, and is not read as none", async () => {
++  const { els } = await loadPage(() => json(500, { error: "boom" }));
++  assert.deepEqual(texts(els["#pauses"]), ["Your pauses can't be shown right now."]);
++});
++
++test("a 404 is an account with no pauses, with no message; a list shows its pauses", async () => {
++  assert.deepEqual(texts((await loadPage(() => json(404, { error: "acc_1 has no subscription" }))).els["#pauses"]), []);
++  const { els } = await loadPage(() => json(200, { pauses: [{ first: "2999-01-20", last: "2999-01-22" }] }));
++  assert.deepEqual(texts(els["#pauses"]), ["Paused from 2999-01-20 until 2999-01-22"]);
++});
++
++test("a Pause that fails on the server shows the agreed words next to the form and keeps the days; only a refusal shows its reason", async () => {
++  const cases = [
++    [422, { error: "first is before today, 2999-01-19" }, "first is before today, 2999-01-19"],
++    [500, { error: "something went wrong" }, "Something went wrong. Try again."],
++    [404, { error: "acc_1 has no subscription" }, "Something went wrong. Try again."],
++    [400, { error: "the body must be JSON" }, "Something went wrong. Try again."],
++  ];
++  for (const [status, body, message] of cases) {
++    const { els, button } = await loadPage((url, options) => (options ? json(status, body) : json(200, { pauses: [] })));
++    els["#pause-form"].values = { first: "2999-01-20", last: "2999-01-22" };
++    els["#pause-form"].listeners.submit({ preventDefault() {} });
++    await until(() => !button.disabled && els["#pause-error"].textContent !== "");
++    assert.equal(els["#pause-error"].textContent, message);
++    assert.equal(els["#pause-form"].resets, 0, "the days are kept");
++  }
++});
++
++test("Pause posts the days from the form, is off until the answer comes back, then shows the pauses in it", async () => {
++  let sent;
++  let answer;
++  const { els, button } = await loadPage((url, options) => {
++    if (!options) return json(200, { pauses: [] });
++    sent = JSON.parse(options.body);
++    return new Promise((resolve) => (answer = resolve));
++  });
++  els["#pause-form"].values = { first: "2999-01-20", last: "2999-01-22" };
++  els["#pause-form"].listeners.submit({ preventDefault() {} });
++  assert.deepEqual(sent, { first: "2999-01-20", last: "2999-01-22" });
++  assert.equal(button.disabled, true);
++  answer(json(200, { pauses: [{ first: "2999-01-20", last: "2999-01-22" }] }));
++  await until(() => !button.disabled);
++  assert.equal(button.disabled, false);
++  assert.deepEqual(texts(els["#pauses"]), ["Paused from 2999-01-20 until 2999-01-22"]);
++  assert.equal(els["#pause-form"].resets, 1);
++});
+diff --git a/test/pauses.test.js b/test/pauses.test.js
+new file mode 100644
+index 0000000..7af97c3
+--- /dev/null
++++ b/test/pauses.test.js
+@@ -0,0 +1,39 @@
++import assert from "node:assert/strict";
++import { test } from "node:test";
++import { pauseLines } from "../src/pauses.js";
++
++const today = "2027-01-12";
++const boxOn = (on) => ({ account: "acc_1", on, price: 48 });
++const boxLine = (on) => `Your box on ${on} still arrives, it was planned before the pause.`;
++
++test("a pause on today, or ending today, says until when; one still to come says from when too", () => {
++  assert.deepEqual(pauseLines([{ first: "2027-01-10", last: "2027-01-20" }], [], today), ["Paused until 2027-01-20"]);
++  assert.deepEqual(pauseLines([{ first: "2027-01-01", last: today }], [], today), [`Paused until ${today}`]);
++  assert.deepEqual(pauseLines([{ first: "2027-01-20", last: "2027-01-30" }], [], today), ["Paused from 2027-01-20 until 2027-01-30"]);
++});
++
++test("a pause that starts today is on today: it says until when, not from when", () => {
++  assert.deepEqual(pauseLines([{ first: today, last: "2027-01-20" }], [], today), ["Paused until 2027-01-20"]);
++});
++
++test("a box delivered before today, inside a pause that is still on, gets no line", () => {
++  assert.deepEqual(pauseLines([{ first: "2027-01-05", last: "2027-01-15" }], [boxOn("2027-01-10")], today), ["Paused until 2027-01-15"]);
++});
++
++test("no pauses, and a pause that has ended, show no line; two pauses show in date order", () => {
++  assert.deepEqual(pauseLines([], [boxOn("2027-01-25")], today), []);
++  assert.deepEqual(pauseLines([{ first: "2027-01-01", last: "2027-01-11" }], [], today), []);
++  assert.deepEqual(pauseLines([{ first: "2027-02-05", last: "2027-02-10" }, { first: "2027-01-20", last: "2027-01-26" }], [], today), [
++    "Paused from 2027-01-20 until 2027-01-26",
++    "Paused from 2027-02-05 until 2027-02-10",
++  ]);
++});
++
++test("a planned box inside a pause gets its line after the pause's, the last day included; one outside gets none", () => {
++  const boxes = [boxOn("2027-01-25"), boxOn("2027-01-30"), boxOn("2027-01-19"), boxOn("2027-01-11")];
++  assert.deepEqual(pauseLines([{ first: "2027-01-20", last: "2027-01-30" }], boxes, today), [
++    "Paused from 2027-01-20 until 2027-01-30",
++    boxLine("2027-01-25"),
++    boxLine("2027-01-30"),
++  ]);
++});

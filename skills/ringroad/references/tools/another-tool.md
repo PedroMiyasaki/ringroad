@@ -26,7 +26,7 @@ The team doesn't depend on the tools that have a page. It needs few things from 
 ## How to go about it
 
 1. Name both tools in `team.json`, with short names of your own. The bridge treats a name it doesn't know as a tool that it can't start and can't reach. It writes the messages, and the chief passes them on. Set `"wake": "log"`, or `"webhook"` if there is one that takes a bearer token.
-2. Read the tool's own documentation for what stands in the left column. Put what you find in the engineering sheet, under "How we work here", so that nobody has to look for it twice.
+2. Read the tool's own documentation for what stands in the left column. Put what you find in the engineering sheet, under "The bots here", so that nobody has to look for it twice.
 3. Prove it as in `../bridge.md`, one step at a time, and tell the person that they are the first.
 
 When the tool has a command line and the bridge could do more for it, `scripts/bridge/tools/README.md` says how to teach it. That is one file, and it is worth [a pull request](https://github.com/PedroMiyasaki/ringroad/blob/main/CONTRIBUTING.md).

@@ -1,0 +1,197 @@
+diff --git a/openapi.yaml b/openapi.yaml
+index c92d9d7..16d1637 100644
+--- a/openapi.yaml
++++ b/openapi.yaml
+@@ -2,7 +2,7 @@ openapi: 3.1.0
+ info: { title: acme-api, version: "2" }
+ paths:
+   /accounts/{account}/subscription:
+-    get: { summary: "What an account gets, and how often", responses: { "200": { description: "The subscription, with its pauses", content: { application/json: { schema: { $ref: "#/components/schemas/Subscription" } } } } } }
++    get: { summary: "What an account gets, and how often", responses: { "200": { description: "The subscription, with its pauses", content: { application/json: { schema: { $ref: "#/components/schemas/Subscription" } } } }, "500": { description: "An unexpected error on the server, with a fixed message", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } } }
+   /accounts/{account}/pauses:
+     post:
+       { summary: "Pause the subscription from a day to a day, both included", requestBody: { required: true, content: { application/json: { schema: { $ref: "#/components/schemas/Pause" } } } }, responses: {
+@@ -10,7 +10,8 @@ paths:
+         "400": { description: "The body is empty or not JSON", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } },
+         "404": { description: "The account has no subscription", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } },
+         "413": { description: "The body is larger than 64 KB", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } },
+-        "422": { description: "Refused, with the reason in error: a day that is not YYYY-MM-DD, a last after 9998-12-31, first after last, first before today, or a day already paused", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } } }
++        "422": { description: "Refused, with the reason in error: a day that is not YYYY-MM-DD, a last after 9998-12-31, first after last, first before today, or a day already paused", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } },
++        "500": { description: "An unexpected error on the server, with a fixed message", content: { application/json: { schema: { $ref: "#/components/schemas/Error" } } } } } }
+   /accounts/{account}/boxes:
+     get: { summary: The boxes that went out and the next one }
+   /accounts/{account}/invoices/{month}:
+diff --git a/src/server.js b/src/server.js
+index 6fd6508..b8cbb17 100644
+--- a/src/server.js
++++ b/src/server.js
+@@ -1,7 +1,7 @@
+ import { createServer } from "node:http";
+ import { invoiceFor } from "./invoices.js";
+ import { boxes } from "./store.js";
+-import { Refused, addPause, subscriptionView } from "./subscriptions.js";
++import { NoSubscription, Refused, addPause, subscriptionView } from "./subscriptions.js";
+
+ const today = () => new Date().toISOString().slice(0, 10);
+
+@@ -51,7 +51,9 @@ export const server = createServer(async (request, response) => {
+     } catch (error) {
+       if (error instanceof Refused) return answer(422, { error: error.message });
+       if (error instanceof Answer) return answer(error.status, { error: error.message });
+-      return answer(404, { error: error.message });
++      if (error instanceof NoSubscription) return answer(404, { error: error.message });
++      console.error(error);
++      return answer(500, { error: "something went wrong" });
+     }
+   }
+   answer(404, { error: "no such route" });
+diff --git a/src/subscriptions.js b/src/subscriptions.js
+index fe64af2..7c1b85d 100644
+--- a/src/subscriptions.js
++++ b/src/subscriptions.js
+@@ -7,9 +7,14 @@ export function addDays(day, days) {
+   return date.toISOString().slice(0, 10);
+ }
+
++/** An account with no subscription. The route answers it with 404. */
++export class NoSubscription extends Error {
++  name = "NoSubscription";
++}
++
+ export function subscriptionOf(account) {
+   const subscription = [...subscriptions.values()].find((one) => one.account === account);
+-  if (!subscription) throw new Error(`${account} has no subscription`);
++  if (!subscription) throw new NoSubscription(`${account} has no subscription`);
+   return subscription;
+ }
+
+@@ -31,7 +36,7 @@ export function isDay(value) {
+   return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+ }
+
+-/** The last day a pause can run to. A pause to 9999-12-31, or open-ended, is refused: whether pauses can be open-ended is not decided yet. */
++/** The last day a pause can run to: 9998-12-31. There are no open-ended pauses, and the API refuses a later last day. */
+ const LAST_PAUSE_DAY = "9998-12-31";
+
+ /** Why a pause from `first` to `last`, both days included, cannot go on the `pauses` list, or null when it can. */
+diff --git a/test/errors.test.js b/test/errors.test.js
+new file mode 100644
+index 0000000..38cd90c
+--- /dev/null
++++ b/test/errors.test.js
+@@ -0,0 +1,115 @@
++import assert from "node:assert/strict";
++import { after, afterEach, before, beforeEach, mock, test } from "node:test";
++import { server } from "../src/server.js";
++import { subscriptions } from "../src/store.js";
++import { addDays } from "../src/subscriptions.js";
++
++let base;
++
++before(async () => {
++  await new Promise((resolve) => server.listen(0, "127.0.0.1", resolve));
++  base = `http://127.0.0.1:${server.address().port}`;
++});
++
++after(() => new Promise((resolve) => server.close(resolve)));
++
++beforeEach(() => {
++  subscriptions.clear();
++  subscriptions.set("sub_1", { account: "acc_1", everyDays: 14, price: 48, coffees: ["house"] });
++});
++
++afterEach(() => mock.restoreAll());
++
++const today = new Date().toISOString().slice(0, 10);
++const day = (offset) => addDays(today, offset);
++
++async function call(method, path, body) {
++  const response = await fetch(base + path, { method, body, headers: { "Content-Type": "application/json" } });
++  const text = await response.text();
++  return { status: response.status, contentType: response.headers.get("content-type"), text, body: JSON.parse(text) };
++}
++
++/** Makes reading the pauses of sub_1 throw, as a broken store would. Returns the function that makes it work again. */
++function breakPauses() {
++  let stored;
++  let broken = true;
++  Object.defineProperty(subscriptions.get("sub_1"), "pauses", {
++    get() {
++      if (broken) throw new Error("the store broke at /secret/path");
++      return stored;
++    },
++    set(value) {
++      stored = value;
++    },
++    configurable: true,
++  });
++  return () => {
++    broken = false;
++  };
++}
++
++/** Silences console.error for a test, and returns the stub, so the test can check what was logged. */
++const silenceErrors = () => mock.method(console, "error", () => {});
++
++const fixedMessage = '{"error":"something went wrong"}';
++
++test("a real fault on GET subscription answers 500 with a fixed message, and none of the error", async () => {
++  breakPauses();
++  const log = silenceErrors();
++
++  const response = await call("GET", "/accounts/acc_1/subscription");
++
++  assert.equal(response.status, 500);
++  assert.equal(response.contentType, "application/json");
++  assert.equal(response.text, fixedMessage);
++  assert.doesNotMatch(response.text, /store broke|secret/);
++  assert.equal(log.mock.callCount(), 1);
++  assert.equal(log.mock.calls[0].arguments[0].message, "the store broke at /secret/path");
++});
++
++test("a real fault on POST pauses answers 500 with the same body, and adds nothing", async () => {
++  const repair = breakPauses();
++  const log = silenceErrors();
++
++  const response = await call("POST", "/accounts/acc_1/pauses", JSON.stringify({ first: day(5), last: day(9) }));
++
++  assert.equal(response.status, 500);
++  assert.equal(response.contentType, "application/json");
++  assert.equal(response.text, fixedMessage);
++  assert.doesNotMatch(response.text, /store broke|secret/);
++  assert.equal(log.mock.callCount(), 1);
++
++  repair();
++  assert.deepEqual((await call("GET", "/accounts/acc_1/subscription")).body.pauses, []);
++});
++
++test("an account with no subscription answers 404 with its message, and is not logged as a fault", async () => {
++  const log = silenceErrors();
++
++  assert.deepEqual(await call("GET", "/accounts/acc_9/subscription"), {
++    status: 404,
++    contentType: "application/json",
++    text: '{"error":"acc_9 has no subscription"}',
++    body: { error: "acc_9 has no subscription" },
++  });
++  assert.equal(log.mock.callCount(), 0);
++});
++
++test("a POST to pauses of an account with no subscription answers 404 with the same message", async () => {
++  const log = silenceErrors();
++
++  const response = await call("POST", "/accounts/acc_9/pauses", JSON.stringify({ first: day(5), last: day(9) }));
++
++  assert.equal(response.status, 404);
++  assert.deepEqual(response.body, { error: "acc_9 has no subscription" });
++  assert.equal(log.mock.callCount(), 0);
++});
++
++test("a route that does not exist answers 404 no such route", async () => {
++  assert.deepEqual(await call("GET", "/accounts/acc_1/pauses"), {
++    status: 404,
++    contentType: "application/json",
++    text: '{"error":"no such route"}',
++    body: { error: "no such route" },
++  });
++});

@@ -13,7 +13,7 @@ import { dirname, join, resolve } from "node:path";
 import { parseArgs } from "node:util";
 import { BRIDGE, CALL, Stop, forward, isFile, oneLine, readText, shorten } from "./lib/base.mjs";
 import { check } from "./lib/check.mjs";
-import { EVENTS, FOLDER, LOG_LINE, findWork, keep, lineWith, loadCompany, needCompany, notShared, pull, push, reach, readLog, repoBot, someone, stateOf } from "./lib/company.mjs";
+import { EVENTS, FOLDER, LOG_LINE, everyoneKnows, findWork, keep, lineWith, loadCompany, needCompany, notShared, partsLeft, partsOf, pull, push, reach, readLog, repoBot, someone, stateOf } from "./lib/company.mjs";
 import { LONG, QUESTIONS, UP, introduction, newsMessage, questionLine, questionMessage, workMessage } from "./lib/messages.mjs";
 import { installPstack, playbookNames, pstackLines, updatePstack } from "./lib/pstack.mjs";
 import { answerTo, deliver, readSession, sessionsOf } from "./lib/sessions.mjs";
@@ -137,6 +137,9 @@ async function across([name, ...words], flags, company, tools) {
   const sent = await sendTo(company, tools.code, repo, { text: newsMessage(from, text), work, flags });
   const { trouble } = keep(company, () => ({ from, to: repo.bot, work, event: "sent", text: shorten(oneLine(text), SENT_LINE) }), `${from} > ${repo.bot}`);
   await report(sent, repo.bot, flags);
+  // The other repo builds on what it was told, and can't see that a contract moved after that.
+  const parts = work ? partsOf(company, work) : [];
+  if (parts.includes(from) && parts.includes(repo.bot)) console.log(`If any of that changes, tell ${repo.bot} again. That needs nobody's yes.`);
   if (trouble) throw notShared(trouble);
 }
 
@@ -192,9 +195,32 @@ function log([event, ...words], flags, company, tools) {
   const text = textOf(words, flags.file);
   if (!text) throw new Stop("Say it in one line, with the link.", "", 2);
   if (text.length > LOG_LINE) throw new Stop(`One line, up to ${LOG_LINE} characters. This one has ${text.length}.`, "The details stay in the pull request or the ticket: give the link.", 2);
-  const { moved, trouble } = keep(company, () => ({ from, work: workNamed(company, flags.work), event, text }), `${from}: ${event}${flags.work ? ` ${flags.work}` : ""}`);
+  let work;
+  const { moved, trouble } = keep(company, () => ({ from, work: (work = workNamed(company, flags.work)), event, text }), `${from}: ${event}${flags.work ? ` ${flags.work}` : ""}`);
   if (trouble) throw notShared(trouble);
-  console.log(`In the log. Nobody was woken.${moved ? ` The ticket says ${event} now.` : ""}`);
+  console.log(`In the log. Nobody was woken.${moved ? ` The ticket says ${moved} now.` : ""}`);
+  if (["merged", "done"].includes(event) && work?.path) passOn(company, work, from, event);
+  // This bot knows best what just changed, and whoever reads the sheet next believes it.
+  if (event === "done" && company.repos.some(({ bot }) => bot === from)) console.log(`Is everything that ${company.chief.folder}/area.md says about your repo still true? Correct it there.`);
+}
+
+/** One repo of a ticket for two is in, or live. The other bot hears it from this one, and nobody else will tell it. */
+function passOn(company, work, from, event) {
+  const isLive = event === "done";
+  const parts = partsOf(company, work);
+  const left = partsLeft(company, work).filter((bot) => bot !== from);
+  if (!parts.includes(from) || !left.length) return;
+  console.log(`It is for ${left.join(" and ")} too. ${isLive ? "The ticket closes with the last part." : "Log done when your own part is seen live: the ticket closes with the last one."}`);
+  const next = parts.slice(parts.indexOf(from) + 1).find((bot) => left.includes(bot));
+  const own = readLog().filter((line) => line.work === work.id && line.from === from);
+  // What was said before the pull request was ready is not the news that it is live.
+  const proven = own.findLastIndex((line) => ["ready", "merged"].includes(line.event));
+  const wasTold = (isLive ? own.slice(proven) : own).some((line) => line.to === next);
+  if (!next || wasTold) return;
+  const news = isLive
+    ? `Nobody has told ${next} that your part is live, and it may go out from now on. Tell it, with what you saw`
+    : `Now it is the turn of ${next}, which waits for your word. That needs nobody's yes. Tell it what is there to build on, and what it has to know`;
+  console.log(`${news}:\n${CALL} across ${next} --from ${from} --work ${work.id} '<text>'`);
 }
 
 function read([name], flags, company, tools) {
@@ -214,6 +240,15 @@ function read([name], flags, company, tools) {
     console.log(`${bot}, ${session.work || "general"}: ${state}${waiting > 1 ? `, ${waiting - 1} more waiting` : ""}.${session.id ? ` To open it: ${tools.code.toOpen(session)}` : ""}`);
     if (last?.text) console.log(`${last.text.trim()}\n`);
   }
+}
+
+// ---------------------------------------------------------------- how to work
+
+/** A builder and a verifier start with nothing but their spec, so what everyone at the company knows goes along. */
+function pstack([what], flags, company) {
+  const known = company && what ? everyoneKnows() : [];
+  console.log(pstackLines(what));
+  if (known.length) console.log(`What everyone at ${company.company} knows, which holds for this work too:\n${known.map((line) => `- ${line}`).join("\n")}`);
 }
 
 // ---------------------------------------------------------------- the bridge itself
@@ -278,7 +313,7 @@ const COMMANDS = {
     sweep(company, flags);
   },
   check: (words, flags, company, tools) => check(tools, company, flags),
-  pstack: ([what]) => console.log(pstackLines(what)),
+  pstack,
   "install-pstack": () => console.log(installPstack()),
   "update-pstack": () => console.log(updatePstack()),
 };

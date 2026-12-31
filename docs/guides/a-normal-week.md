@@ -1,47 +1,54 @@
 # A normal week
 
-This week is made up, like Ana and Acme. It shows how the bots are told to work. Nobody has recorded a real week yet. Acme roasts coffee and sells it online. Ana writes the code, Ben roasts and buys, and [the team was built from Ana's voice note](../../examples/acme/README.md).
+This week is made up, like Ana and Acme. It shows how the bots are told to work, and nobody has recorded a real week yet. The feature in it was built once for real, in the lab: [the first feature](../../examples/first-feature/README.md).
 
-## Monday
+Acme sends coffee to offices, by subscription. Ana is the head of engineering. Ben, the product manager, decides what gets built. Theo and Lin write code and review it. Ana also looks after the roasters, and the hard part of support, which Lucia runs. [The team was built from Ana's voice note](../../examples/acme/README.md).
 
-At 8:30 a script reads the log and the tickets. It finds one thing: the fix for the double orders has been `ready` since Wednesday, and nobody merged it. So it wakes `chief-acme`, which writes one line to Ana:
+## Monday: plan and design
 
-> The fix for the double orders is waiting for you since Wednesday: pull request 12. After the merge, `npm run deploy`.
+Ana and Ben plan, as on every second Monday. Offices that close for the summer cancel, and some never come back, so Ben wants them to be able to pause. It becomes ENG-214 in Linear. Ana tells `chief-acme` to take it.
 
-Ana had been away for New Year, reads the proof in the pull request, merges it, deploys as always, and tells `acme-api` *"it's out"*. The bot looks at production, sees two notices make one order, and logs `done`.
+The chief looks at what the change touches, with pstack. It comes back with one question, because that one is about the product:
 
-## Tuesday
+> ENG-214 touches acme-api and acme-web. One thing is Ben's to decide: when a box is already planned and the pause starts, does it still go out? The roaster may have seen it. I'd say yes.
 
-Ana opens `marketing-acme` to ask about a photo. It answers, and adds that the newsletter goes out tomorrow and that a draft is ready. Ana changes one sentence and says yes.
+Ana asks Ben, and brings back the yes. The chief writes two briefs: first the API, in a way that the web of today still works with it, then the web.
 
-Nobody told the chief. It is in the log.
+## Tuesday: build, test, review, release
 
-## Wednesday
+`acme-api` had a builder on it since Monday. A verifier that wrote none of the code ran the result, and found a pause that ended one day early. The builder corrected it, and the verifier ran it again. Before eleven, Ana has one message:
 
-`acme-web` is building a page that shows when each coffee was roasted. The API doesn't send that date. Two repos share that contract, so it isn't `acme-web`'s to change. It asks:
+> ENG-214, the API side, is ready: a pull request of 140 lines. Paused from 2 to 23 August, the next box moved from the 9th to the 23rd, and the August invoice had one box less. Today's web still signs in and shows the subscription.
 
-> `up decision`: the product page needs the roast date, which acme-api doesn't send. Add the field there first, or leave it out for now?
+Lin reviews it, as Lin would review Theo's. Ana merges, staging gets it by itself, and Ana cuts the release in the afternoon, because Tuesday is a release day. `acme-api` looks at it in production and logs `done`.
 
-The chief decides without Ana: the API first, with the old format still valid, then the shop. One ticket for both, and `acme-api` leads it.
+## Wednesday: an area by itself
 
-## Thursday
+Ana asks `partners-acme` where the new roasters are. It has the answer, and something to send:
 
-Ana asks `purchasing-acme` what is open. The first thing it says is what costs money:
+> Juniper's test order came back without the grind size. Here is a message for them, with the field marked in their own file. Kestrel has the keys and sends a first CSV next week.
 
-> Norden Green's price runs out on Saturday. 120 kilos, 1,176 euros, which Ben can decide alone. Here is the question for Ben, ready to send.
+Ana changes one sentence and sends it. Nobody told the chief. It is in the log.
 
-Ben uses no bots. Ana forwards it, Ben says yes, and Ana brings the answer back. The bot has the order ready, and Ana sends it.
+## Thursday: a question goes up
 
-## Friday
+`acme-web` is building its side. The page could show who paused the subscription, but the API doesn't send that, and two repos share that contract. So it isn't `acme-web`'s to change. It asks:
 
-Nothing goes live on a Friday at Acme. The fix that `acme-api` finished in the morning waits until Monday, and the bot says so when it brings it.
+> `up decision`: the page could show which member paused, and acme-api doesn't send it. Add the field first, or leave it out?
 
-The script finds something else: a ticket that `acme-web` started on Tuesday, and then no news. The chief looks. The session was waiting for a permission that only Ana can give. One line to Ana, one click, and it goes on.
+The chief decides without Ana: the issue doesn't ask for it, so it stays out. In the afternoon Ana releases the web, two days after the API. That is Acme's rule since the outage last March, and every bot there knows it.
+
+## Friday: maintain
+
+`support-acme` has the weekly summary for Lucia ready: offices can pause now, with the words to tell them, and what is still open. Ana reads it and sends it.
+
+At 8:30 a script had read the log and the tickets, and found one thing: a pull request in `acme-infra` that has been `ready` since Tuesday. So it woke the chief, which wrote one line to Ana. A merge there changes production, so nobody else touches it.
 
 ## What to take from it
 
+- **You are where you were before:** in the planning, at the review, at the merge, at the release. What changed is who does the rest, and who carries things from one stage to the next.
+- **Every stage left something behind.** An issue, two briefs, two pull requests with their proof, two releases, a summary for support. Next month, anybody can read how it went.
+- **Expect silence.** When something needs you, one line comes, with what to decide, press or run.
 - **Talk to the bot that owns the thing.** The chief is for what crosses areas, and for when you don't know whom to ask.
-- **Expect silence.** When something needs you, one line comes, with what to press or run.
-- **You set the pace.** Everything that waited this week waited for a decision that was Ana's.
 
 The bots' own version of this page is the [playbook](../../skills/ringroad/references/playbook.md).

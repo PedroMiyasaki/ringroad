@@ -66,6 +66,17 @@ export function someone(company, name) {
   return known;
 }
 
+/**
+ * What everyone at this company knows: the lines of company.md between <!-- everyone --> and <!-- /everyone -->, two
+ * marks that stay as they are in any language. Every bot carries these lines in its own instructions, because it reads
+ * those in every turn, and a sheet only when it thinks of it.
+ */
+export function everyoneKnows() {
+  const sheet = join(FOLDER, "company.md");
+  const lines = isFile(sheet) ? readText(sheet).match(/<!-- everyone -->([\s\S]*?)<!-- \/everyone -->/)?.[1] : "";
+  return (lines || "").split("\n").filter((line) => /^[-*] /.test(line)).map((line) => oneLine(line).slice(2));
+}
+
 const samePath = (one, two) => (WINDOWS ? forward(resolve(one)).toLowerCase() === forward(resolve(two)).toLowerCase() : resolve(one) === resolve(two));
 
 /**
@@ -110,13 +121,18 @@ export function findWork(company, name) {
   if (!name) return null;
   if (/[|\n]/.test(name)) throw new Stop("The name of a piece of work can't have a | or a line break.", "", 2);
   const folder = join(FOLDER, company.tickets);
-  let path = [resolve(name), join(folder, name)].find((file) => /\.md$/i.test(file) && isFile(file));
-  if (!path && existsSync(folder)) {
-    const matches = readdirSync(folder).filter((file) => file === `${name}.md` || (file.startsWith(`${name}-`) && file.endsWith(".md")));
-    if (matches.length > 1) throw new Stop(`More than one ticket starts with ${name}: ${matches.join(", ")}`, "", 2);
-    if (matches.length) path = join(folder, matches[0]);
-  }
-  return path ? readTicket(path) : { id: name };
+  const path = [resolve(name), join(folder, name), join(folder, `${name}.md`)].find((file) => /\.md$/i.test(file) && isFile(file));
+  if (path) return readTicket(path);
+  const found = ticketsIn(folder, (file) => file.startsWith(`${name}-`));
+  if (found.length > 1) throw new Stop(`More than one ticket starts with ${name}: ${found.map((ticket) => basename(ticket.path)).join(", ")}`, "", 2);
+  return found[0] || { id: name };
+}
+
+/** A bot may keep the task of its builder beside the ticket, under the same number. Of those, the ticket is the one with a state. */
+function ticketsIn(folder, wanted) {
+  if (!existsSync(folder)) return [];
+  const read = readdirSync(folder).filter((file) => file.endsWith(".md") && wanted(file)).sort().map((file) => readTicket(join(folder, file)));
+  return read.filter(({ id, status }) => status || !read.some((other) => other.id === id && other.status));
 }
 
 function readTicket(path) {
@@ -128,14 +144,7 @@ function readTicket(path) {
   return { id, title, path, body, status: body.match(STATUS_LINE)?.[2] || "" };
 }
 
-export function allTickets(company) {
-  const folder = join(FOLDER, company.tickets);
-  if (!existsSync(folder)) return [];
-  return readdirSync(folder)
-    .filter((file) => file.endsWith(".md") && !file.startsWith("_"))
-    .sort()
-    .map((file) => readTicket(join(folder, file)));
-}
+export const allTickets = (company) => ticketsIn(join(FOLDER, company.tickets), (file) => !file.startsWith("_"));
 
 /** The value of a line such as "Playbook: bug-fix", found by the value, because the label may be translated. */
 export function lineWith(body, values) {
@@ -143,15 +152,29 @@ export function lineWith(body, values) {
   return "";
 }
 
+const only = (name) => new RegExp(`(?<![\\p{L}\\p{N}_-])${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}_-])`, "iu");
+
+/** The repo bots that a ticket is for, in its own order: the first line above its text that names one, whatever the label. */
+export function partsOf({ repos }, { body = "" }) {
+  for (const line of body.split(/^## /m)[0].split("\n")) {
+    const named = /^[^:#]{1,40}:/.test(line) ? repos.map(({ bot }) => ({ bot, at: line.search(only(bot)) })).filter(({ at }) => at >= 0) : [];
+    if (named.length) return named.sort((one, two) => one.at - two.at).map(({ bot }) => bot);
+  }
+  return [];
+}
+
+/** Which of them haven't logged their part as done. */
+export const partsLeft = (company, work, log = readLog()) => partsOf(company, work).filter((bot) => !log.some((line) => line.work === work.id && line.from === bot && line.event === "done"));
+
 /** Where a piece of work stands: what its ticket says, or else the last thing that happened to it. */
 export const stateOf = ({ id, status }, log = readLog()) => status || log.findLast(({ work, to, event }) => work === id && !to && event !== "note")?.event || "";
 
 function setStatus(work, event) {
-  if (!work?.path || event === "note" || work.status === event) return false;
+  if (!work?.path || event === "note" || work.status === event) return "";
   const body = readText(work.path); // again, because somebody may have written in it since
-  if (!STATUS_LINE.test(body)) return false;
+  if (!STATUS_LINE.test(body)) return "";
   writeFileSync(work.path, body.replace(STATUS_LINE, `$1${event}`));
-  return true;
+  return event;
 }
 
 // ---------------------------------------------------------------- the log
@@ -170,7 +193,10 @@ export function readLog() {
     });
 }
 
-/** One line. It wakes nobody. With a ticket, the ticket's Status follows, so the two can't tell different stories. */
+/**
+ * One line. It wakes nobody. With a ticket, the ticket's Status follows, so the two can't tell different stories. A ticket
+ * for two repos is done when the last of them is: until then, the first one's done leaves it started.
+ */
 export function writeLog(company, { from, to, work, event, text }) {
   const who = to ? `${from} > ${to}` : from;
   try {
@@ -180,7 +206,9 @@ export function writeLog(company, { from, to, work, event, text }) {
   }
   const gap = readText(LOG).endsWith("\n") ? "" : "\n"; // someone may have edited it by hand
   appendFileSync(LOG, `${gap}- ${[stamp(company), who, work?.id || "-", event, shorten(oneLine(text), LOG_LINE)].join(" | ")}\n`);
-  return !to && setStatus(work, event);
+  if (to) return "";
+  const isHalf = event === "done" && work?.path && partsOf(company, work).includes(from) && partsLeft(company, work).length;
+  return setStatus(work, isHalf ? "started" : event);
 }
 
 // ---------------------------------------------------------------- two computers, one folder

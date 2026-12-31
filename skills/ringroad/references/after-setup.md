@@ -6,12 +6,23 @@ A company keeps changing: a repo arrives, a new line of work starts, one day it 
 - **The bots own their instructions** from the hand-over on. Update the sheets, tell each bot what changed, and let it correct its own text. Then look whether it did. If it didn't, correct it yourself, with the person's yes.
 - **End with a hand-over,** as in step 10 of `SKILL.md`, cut down to what changed. A check ends with its table instead.
 
+## Teaching the team something about the company
+
+A word that gets mixed up, a rule that changed, a decision with its reason, a lesson that cost something: whoever hears it from the person writes it down once, and every bot learns it.
+
+1. Is it for everyone? `reading-context.md`, "What everyone there knows", has the question to ask. What only one area or one repo needs goes in that sheet, and the rest of this isn't needed.
+2. Change the line in `company.md`, between the two marks. Past seven lines, one that nobody gets wrong any more leaves the list.
+3. `node "<company folder>/bridge" check` names every bot that doesn't have it yet. Each one changes its own text, after one message with the new line word for word, and the old one it replaces. The bots that run as sessions of a coding tool have their text in the company folder, so correct it there.
+4. Run `check` again. Builders and verifiers need nothing: the bridge gives them the lines as they stand.
+
+How work goes there changes too: a new state in the tracker, another release day, a colleague who now reviews. That goes in the engineering sheet, "How work goes here", and to the bots whose text says otherwise.
+
 ## Adding a repo
 
 1. Scan it, read what the scan points at, and look for a contract with the repos that are already there (`reading-context.md`).
 2. Tell the person in two lines what will exist and how many clicks it takes, and go on.
 3. Write it in the engineering sheet: the repo, its bot, how it goes live and, if there is one, the contract. Add the bot to `repos` in `team.json`.
-4. "Make the repo bots" in the coding tool's page, for the new bot only.
+4. "Make the repo bots" in the coding tool's page, for the new bot only. What everyone knows goes in its text too.
 5. Say hello to it, as in `bridge.md`, "Proving it".
 6. The chief's instructions name the repo bots, so the new one goes in there. If you aren't the chief, send it that in one message. The bot on the other side of a contract hears about it over the bridge.
 
@@ -19,7 +30,7 @@ The first repo of a thin team needs no new bot. `<company>-eng` becomes its owne
 
 ## Adding an area
 
-A new line of work that the person runs as its own gets its lead, however small it starts. `reading-context.md`, "Which areas are there?", says what counts as one.
+A new line of work that the person answers for gets its lead, however small it starts. `reading-context.md`, "Which areas are there?", says what counts as one.
 
 1. Tell the person in two lines who will exist and what it covers, and go on.
 2. Its folder with `area.md`, its line in the table of `company.md`, its entry in `areas` of `team.json`.
@@ -40,7 +51,7 @@ Work that is under way ends in the old tool, or its ticket says where its branch
 
 ## Routines, when there is something to watch
 
-A bot speaks only when somebody writes to it or a routine of its own runs. A team starts with the sweep, and with one or two more when the context asks for them. Create one only when the context names both a source and a way in: a health address, a log the chief can read, a calendar, a page to follow. Two things have both when their dates are in a file or a sheet, and are the first the person would want from this team: what they say they always forget, and fixed dates that cost something when they are missed, such as invoices and taxes. The lead of that area gets one routine for all of them. The plan names it, a routine the plan didn't have waits for the person's word, and what stays without one goes under Ideas.
+A bot speaks only when somebody writes to it or a routine of its own runs. A team starts with the sweep, and with one or two more when the context asks for them. Create one only when the context names both a source and a way in: a health address, a log the chief can read, a calendar, a system the bot can open, a page to follow. What comes back on fixed dates has both when the dates are in a file or a sheet, and is the first thing worth it: a renewal, a review, a weekly summary, an invoice. The lead of that area gets one routine for all of its dates. The plan names it, a routine the plan didn't have waits for the person's word, and what stays without one goes under Ideas.
 
 - **The instruction** is for a reader who can't see the chat: where to look, with what, what counts as news, whom to tell. Let it keep the last state in a small file and speak when that changes. Otherwise it ends silently, the way that tool does it.
 - **What the person has to read goes whole in the run's last message:** the draft itself, and not the news that there is one. The note in the small file comes before it, because that message ends the run. Write this in the instruction.
@@ -55,6 +66,8 @@ A bot speaks only when somebody writes to it or a routine of its own runs. A tea
 
 1. `node "<company folder>/bridge" check`, then `sweep --all`. The first looks at the computer, at pstack, at each area's folder and at the bots' instructions. The second shows everything that stands still.
 2. Hold the sheets against reality:
+   - **The person's job, and how work goes.** Do they answer for something new? Do the stages in the engineering sheet still say who decides, who reviews and when it ships?
+   - **What everyone knows.** Is each line still true? Did two bots get the same thing wrong? Then a line is missing.
    - **Areas.** Does one lead carry work that became an area of its own? Has another had nothing in a month?
    - **Bots and routines:** still there, still on, still on the model that was agreed?
    - **Repos and contracts.** `scan-repos.mjs` reads the local copies, and `lastFetch` says how old they are. `git fetch` renews them without touching anybody's files. Look above all at what a merge sets off now.

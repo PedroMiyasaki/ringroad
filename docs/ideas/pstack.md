@@ -18,10 +18,10 @@ I could have written rules of my own. They would be worse, they would age, and n
 |---|---|---|
 | **Chief** | Triage, investigations, designs across repos, tickets, looking at production | Its instructions tell it to run `pstack` once per session |
 | **Repo bot** | Specs, and judging what comes back | The same |
-| **Builder** | The playbook that the ticket names: `bug-fix`, `feature`, `refactoring`, `perf-issue`, `prototype` | Its spec opens with what `pstack <playbook>` prints |
-| **Verifier** | What counts as proof, and where a change breaks something else | Its spec opens with what `pstack verify` prints |
+| **Builder** | The playbook that the ticket names: `bug-fix`, `feature`, `refactoring`, `perf-issue`, `prototype` | Its spec opens with what `pstack <playbook>` prints, and what everyone at the company knows |
+| **Verifier** | What counts as proof, and where a change breaks something else | Its spec opens with what `pstack verify` prints, and the same lines |
 
-The area leads don't use it. A newsletter isn't code.
+The area leads don't use it. A summary for support isn't code.
 
 Every ticket names its playbook. The bridge turns away a ticket that doesn't, while the chief still has it in hand, because the kind of work decides how it is done.
 
