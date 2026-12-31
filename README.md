@@ -27,16 +27,24 @@
 
 <br>
 
+https://github.com/user-attachments/assets/7543f30f-1450-4eed-8f45-92d5ead99f51
+
+<p align="center">
+  <sub>How one person's job becomes a team of agents, and how that team takes an idea to production. 70 seconds, no sound.</sub>
+</p>
+
+<br>
+
+An agent that joins your company can code and knows nothing about you. It doesn't know what you answer for, who has to say yes, or what went wrong last March. So you explain it again in every chat, and you carry what one agent did to the next one.
+
+ringroad does with agents what a good company does with people. Everyone gets a place in the org chart, what the company knows, and a way to work.
+
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/org-dark.svg">
     <img alt="An org chart. You are at the top, with your job at the company. Under you a chief, who leads engineering. Under the chief one lead for each area you look after, here partners and support, and one bot for each repo, here acme-api, acme-web and acme-infra. Every one of them is born with two things: what your company knows, and how good teams work with agents." src="assets/org-light.svg" width="820">
   </picture>
 </p>
-
-An agent that joins your company can code and knows nothing about you. It doesn't know what you answer for, who has to say yes, or what went wrong last March. So you explain it again in every chat, and you carry what one agent did to the next one.
-
-ringroad does with agents what a good company does with people. Everyone gets a place in the org chart, what the company knows, and a way to work.
 
 ## What you describe, and what you get
 
